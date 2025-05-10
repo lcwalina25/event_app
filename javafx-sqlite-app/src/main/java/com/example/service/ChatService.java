@@ -1,7 +1,11 @@
 package com.example.service;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.example.DatabaseManager;
@@ -74,11 +78,42 @@ public class ChatService {
      * @return The created Message if successful, null otherwise
      */
     public Message sendEventMessage(int senderId, int eventId, String content) {
-        // TODO: Implement event group messaging
-        // This will be implemented by Łukasz
-
-        return null; // Placeholder return
+    if (content == null || content.trim().isEmpty()) {
+        System.err.println("Cannot send empty group message.");
+        return null;
     }
+
+    try {
+        String sql = "INSERT INTO messages (sender_id, event_id, content, sent_at) VALUES (?, ?, ?, ?)";
+        Connection conn = db.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+        stmt.setInt(1, senderId);
+        stmt.setInt(2, eventId);
+        stmt.setString(3, content);
+        stmt.setString(4, LocalDateTime.now().toString());
+
+        int affected = stmt.executeUpdate();
+        if (affected == 0) return null;
+
+        ResultSet keys = stmt.getGeneratedKeys();
+        if (keys.next()) {
+            int id = keys.getInt(1);
+            Message msg = new Message(senderId, null, eventId, content);
+            msg.setId(id);
+            return msg;
+        }
+
+        keys.close();
+        stmt.close();
+        conn.close();
+
+    } catch (Exception e) {
+        System.err.println("Error sending group message: " + e.getMessage());
+    }
+
+    return null;
+}
+
 
     /**
      * Get chat messages between two users
@@ -91,11 +126,53 @@ public class ChatService {
      * descending order
      */
     public List<Message> getDirectMessages(int userId1, int userId2, int limit, int offset) {
-        // TODO: Implement retrieving direct messages
-        // This will be implemented by Łukasz
+    List<Message> messages = new ArrayList<>();
 
-        return null; // Placeholder return
+    String sql = """
+        SELECT * FROM messages
+        WHERE ((sender_id = ? AND receiver_id = ?)
+            OR (sender_id = ? AND receiver_id = ?))
+            AND event_id IS NULL
+        ORDER BY sent_at DESC
+        LIMIT ? OFFSET ?
+        """;
+
+    try (
+        Connection conn = db.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)
+    ) {
+        stmt.setInt(1, userId1);
+        stmt.setInt(2, userId2);
+        stmt.setInt(3, userId2);
+        stmt.setInt(4, userId1);
+        stmt.setInt(5, limit);
+        stmt.setInt(6, offset);
+
+        ResultSet rs = stmt.executeQuery();
+        while (rs.next()) {
+            Message msg = new Message(
+                rs.getInt("sender_id"),
+                rs.getInt("receiver_id"),
+                rs.getString("content")
+            );
+            msg.setId(rs.getInt("id"));
+            msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+
+            if (rs.getTimestamp("read_at") != null) {
+                msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+            }
+
+            messages.add(msg);
+        }
+
+        rs.close();
+    } catch (Exception e) {
+        System.err.println("Error fetching direct messages: " + e.getMessage());
     }
+
+    return messages;
+}
+
 
     /**
      * Get messages for an event's group chat
