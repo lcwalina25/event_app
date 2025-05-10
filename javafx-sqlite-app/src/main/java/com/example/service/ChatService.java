@@ -236,11 +236,38 @@ public class ChatService {
      * @return Number of messages successfully marked as read
      */
     public int markMessagesAsRead(List<Integer> messageIds, int userId) {
-        // TODO: Implement marking messages as read
-        // This will be implemented by Łukasz
+    if (messageIds == null || messageIds.isEmpty()) return 0;
 
-        return 0; // Placeholder return
+    StringBuilder placeholders = new StringBuilder();
+    for (int i = 0; i < messageIds.size(); i++) {
+        placeholders.append("?");
+        if (i < messageIds.size() - 1) {
+            placeholders.append(",");
+        }
     }
+
+    String sql = "UPDATE messages SET read_at = CURRENT_TIMESTAMP " +
+                 "WHERE id IN (" + placeholders + ") " +
+                 "AND read_at IS NULL " +
+                 "AND (receiver_id = ? OR event_id IS NOT NULL)";
+
+    try (
+        Connection conn = db.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)
+    ) {
+        int i = 1;
+        for (Integer id : messageIds) {
+            stmt.setInt(i++, id);
+        }
+        stmt.setInt(i, userId);
+
+        return stmt.executeUpdate(); // liczba zaktualizowanych rekordów
+    } catch (Exception e) {
+        System.err.println("Error marking messages as read: " + e.getMessage());
+        return 0;
+    }
+}
+
 
     /**
      * Get count of unread messages for a user
@@ -249,11 +276,25 @@ public class ChatService {
      * @return Count of unread messages
      */
     public int getUnreadMessageCount(int userId) {
-        // TODO: Implement counting unread messages
-        // This will be implemented by Łukasz
+    String sql = "SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND read_at IS NULL";
 
-        return 0; // Placeholder return
+    try (
+        Connection conn = db.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)
+    ) {
+        stmt.setInt(1, userId);
+        ResultSet rs = stmt.executeQuery();
+        if (rs.next()) {
+            return rs.getInt(1);
+        }
+        rs.close();
+    } catch (Exception e) {
+        System.err.println("Error getting unread message count: " + e.getMessage());
     }
+
+    return 0;
+}
+
 
     /**
      * Get recent chat conversations for a user
@@ -262,11 +303,55 @@ public class ChatService {
      * @return List of users with whom the user has recent conversations
      */
     public List<User> getRecentConversations(int userId) {
-        // TODO: Implement retrieving recent conversations
-        // This will be implemented by Łukasz
+    List<User> recentUsers = new ArrayList<>();
 
-        return null; // Placeholder return
+    String sql = """
+        SELECT u.* FROM users u
+        JOIN (
+            SELECT
+                CASE
+                    WHEN sender_id = ? THEN receiver_id
+                    WHEN receiver_id = ? THEN sender_id
+                END AS partner_id,
+                MAX(sent_at) as last_message
+            FROM messages
+            WHERE (receiver_id = ? OR sender_id = ?)
+              AND event_id IS NULL
+            GROUP BY partner_id
+            ORDER BY last_message DESC
+        ) sub ON u.id = sub.partner_id
+        """;
+
+    try (
+        Connection conn = db.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)
+    ) {
+        stmt.setInt(1, userId);
+        stmt.setInt(2, userId);
+        stmt.setInt(3, userId);
+        stmt.setInt(4, userId);
+
+        ResultSet rs = stmt.executeQuery();
+        while (rs.next()) {
+            User user = new User();
+            user.setId(rs.getInt("id"));
+            user.setUsername(rs.getString("username"));
+            user.setFullName(rs.getString("full_name"));
+            user.setEmail(rs.getString("email"));
+            user.setProfilePicture(rs.getString("profile_picture"));
+            user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+
+            recentUsers.add(user);
+        }
+
+        rs.close();
+    } catch (Exception e) {
+        System.err.println("Error retrieving recent conversations: " + e.getMessage());
     }
+
+    return recentUsers;
+}
+
 
     /**
      * Delete a message (only allowed for sender)
