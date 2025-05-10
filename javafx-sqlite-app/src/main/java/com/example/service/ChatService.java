@@ -78,42 +78,43 @@ public class ChatService {
      * @return The created Message if successful, null otherwise
      */
     public Message sendEventMessage(int senderId, int eventId, String content) {
-    if (content == null || content.trim().isEmpty()) {
-        System.err.println("Cannot send empty group message.");
-        return null;
-    }
-
-    try {
-        String sql = "INSERT INTO messages (sender_id, event_id, content, sent_at) VALUES (?, ?, ?, ?)";
-        Connection conn = db.getConnection();
-        PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
-        stmt.setInt(1, senderId);
-        stmt.setInt(2, eventId);
-        stmt.setString(3, content);
-        stmt.setString(4, LocalDateTime.now().toString());
-
-        int affected = stmt.executeUpdate();
-        if (affected == 0) return null;
-
-        ResultSet keys = stmt.getGeneratedKeys();
-        if (keys.next()) {
-            int id = keys.getInt(1);
-            Message msg = new Message(senderId, null, eventId, content);
-            msg.setId(id);
-            return msg;
+        if (content == null || content.trim().isEmpty()) {
+            System.err.println("Cannot send empty group message.");
+            return null;
         }
 
-        keys.close();
-        stmt.close();
-        conn.close();
+        try {
+            String sql = "INSERT INTO messages (sender_id, event_id, content, sent_at) VALUES (?, ?, ?, ?)";
+            Connection conn = db.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql, Statement.RETURN_GENERATED_KEYS);
+            stmt.setInt(1, senderId);
+            stmt.setInt(2, eventId);
+            stmt.setString(3, content);
+            stmt.setString(4, LocalDateTime.now().toString());
 
-    } catch (Exception e) {
-        System.err.println("Error sending group message: " + e.getMessage());
+            int affected = stmt.executeUpdate();
+            if (affected == 0) {
+                return null;
+            }
+
+            ResultSet keys = stmt.getGeneratedKeys();
+            if (keys.next()) {
+                int id = keys.getInt(1);
+                Message msg = new Message(senderId, null, eventId, content);
+                msg.setId(id);
+                return msg;
+            }
+
+            keys.close();
+            stmt.close();
+            conn.close();
+
+        } catch (Exception e) {
+            System.err.println("Error sending group message: " + e.getMessage());
+        }
+
+        return null;
     }
-
-    return null;
-}
-
 
     /**
      * Get chat messages between two users
@@ -126,9 +127,9 @@ public class ChatService {
      * descending order
      */
     public List<Message> getDirectMessages(int userId1, int userId2, int limit, int offset) {
-    List<Message> messages = new ArrayList<>();
+        List<Message> messages = new ArrayList<>();
 
-    String sql = """
+        String sql = """
         SELECT * FROM messages
         WHERE ((sender_id = ? AND receiver_id = ?)
             OR (sender_id = ? AND receiver_id = ?))
@@ -137,42 +138,39 @@ public class ChatService {
         LIMIT ? OFFSET ?
         """;
 
-    try (
-        Connection conn = db.getConnection();
-        PreparedStatement stmt = conn.prepareStatement(sql)
-    ) {
-        stmt.setInt(1, userId1);
-        stmt.setInt(2, userId2);
-        stmt.setInt(3, userId2);
-        stmt.setInt(4, userId1);
-        stmt.setInt(5, limit);
-        stmt.setInt(6, offset);
+        try (
+                Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId1);
+            stmt.setInt(2, userId2);
+            stmt.setInt(3, userId2);
+            stmt.setInt(4, userId1);
+            stmt.setInt(5, limit);
+            stmt.setInt(6, offset);
 
-        ResultSet rs = stmt.executeQuery();
-        while (rs.next()) {
-            Message msg = new Message(
-                rs.getInt("sender_id"),
-                rs.getInt("receiver_id"),
-                rs.getString("content")
-            );
-            msg.setId(rs.getInt("id"));
-            msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                Message msg = new Message(
+                        rs.getInt("sender_id"),
+                        rs.getInt("receiver_id"),
+                        rs.getString("content")
+                );
+                msg.setId(rs.getInt("id"));
+                msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
 
-            if (rs.getTimestamp("read_at") != null) {
-                msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                if (rs.getTimestamp("read_at") != null) {
+                    msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                }
+
+                messages.add(msg);
             }
 
-            messages.add(msg);
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error fetching direct messages: " + e.getMessage());
         }
 
-        rs.close();
-    } catch (Exception e) {
-        System.err.println("Error fetching direct messages: " + e.getMessage());
+        return messages;
     }
-
-    return messages;
-}
-
 
     /**
      * Get messages for an event's group chat
@@ -184,49 +182,46 @@ public class ChatService {
      * order
      */
     public List<Message> getEventMessages(int eventId, int limit, int offset) {
-    List<Message> messages = new ArrayList<>();
+        List<Message> messages = new ArrayList<>();
 
-    String sql = """
+        String sql = """
         SELECT * FROM messages
         WHERE event_id = ?
         ORDER BY sent_at DESC
         LIMIT ? OFFSET ?
         """;
 
-    try (
-        Connection conn = db.getConnection();
-        PreparedStatement stmt = conn.prepareStatement(sql)
-    ) {
-        stmt.setInt(1, eventId);
-        stmt.setInt(2, limit);
-        stmt.setInt(3, offset);
+        try (
+                Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, eventId);
+            stmt.setInt(2, limit);
+            stmt.setInt(3, offset);
 
-        ResultSet rs = stmt.executeQuery();
-        while (rs.next()) {
-            Message msg = new Message(
-                rs.getInt("sender_id"),
-                null, // brak receiver_id — to wiadomość grupowa
-                rs.getInt("event_id"),
-                rs.getString("content")
-            );
-            msg.setId(rs.getInt("id"));
-            msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                Message msg = new Message(
+                        rs.getInt("sender_id"),
+                        null, // brak receiver_id — to wiadomość grupowa
+                        rs.getInt("event_id"),
+                        rs.getString("content")
+                );
+                msg.setId(rs.getInt("id"));
+                msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
 
-            if (rs.getTimestamp("read_at") != null) {
-                msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                if (rs.getTimestamp("read_at") != null) {
+                    msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                }
+
+                messages.add(msg);
             }
 
-            messages.add(msg);
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error fetching event messages: " + e.getMessage());
         }
 
-        rs.close();
-    } catch (Exception e) {
-        System.err.println("Error fetching event messages: " + e.getMessage());
+        return messages;
     }
-
-    return messages;
-}
-
 
     /**
      * Mark messages as read
@@ -236,38 +231,37 @@ public class ChatService {
      * @return Number of messages successfully marked as read
      */
     public int markMessagesAsRead(List<Integer> messageIds, int userId) {
-    if (messageIds == null || messageIds.isEmpty()) return 0;
+        if (messageIds == null || messageIds.isEmpty()) {
+            return 0;
+        }
 
-    StringBuilder placeholders = new StringBuilder();
-    for (int i = 0; i < messageIds.size(); i++) {
-        placeholders.append("?");
-        if (i < messageIds.size() - 1) {
-            placeholders.append(",");
+        StringBuilder placeholders = new StringBuilder();
+        for (int i = 0; i < messageIds.size(); i++) {
+            placeholders.append("?");
+            if (i < messageIds.size() - 1) {
+                placeholders.append(",");
+            }
+        }
+
+        String sql = "UPDATE messages SET read_at = CURRENT_TIMESTAMP "
+                + "WHERE id IN (" + placeholders + ") "
+                + "AND read_at IS NULL "
+                + "AND (receiver_id = ? OR event_id IS NOT NULL)";
+
+        try (
+                Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            int i = 1;
+            for (Integer id : messageIds) {
+                stmt.setInt(i++, id);
+            }
+            stmt.setInt(i, userId);
+
+            return stmt.executeUpdate(); // liczba zaktualizowanych rekordów
+        } catch (Exception e) {
+            System.err.println("Error marking messages as read: " + e.getMessage());
+            return 0;
         }
     }
-
-    String sql = "UPDATE messages SET read_at = CURRENT_TIMESTAMP " +
-                 "WHERE id IN (" + placeholders + ") " +
-                 "AND read_at IS NULL " +
-                 "AND (receiver_id = ? OR event_id IS NOT NULL)";
-
-    try (
-        Connection conn = db.getConnection();
-        PreparedStatement stmt = conn.prepareStatement(sql)
-    ) {
-        int i = 1;
-        for (Integer id : messageIds) {
-            stmt.setInt(i++, id);
-        }
-        stmt.setInt(i, userId);
-
-        return stmt.executeUpdate(); // liczba zaktualizowanych rekordów
-    } catch (Exception e) {
-        System.err.println("Error marking messages as read: " + e.getMessage());
-        return 0;
-    }
-}
-
 
     /**
      * Get count of unread messages for a user
@@ -276,25 +270,22 @@ public class ChatService {
      * @return Count of unread messages
      */
     public int getUnreadMessageCount(int userId) {
-    String sql = "SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND read_at IS NULL";
+        String sql = "SELECT COUNT(*) FROM messages WHERE receiver_id = ? AND read_at IS NULL";
 
-    try (
-        Connection conn = db.getConnection();
-        PreparedStatement stmt = conn.prepareStatement(sql)
-    ) {
-        stmt.setInt(1, userId);
-        ResultSet rs = stmt.executeQuery();
-        if (rs.next()) {
-            return rs.getInt(1);
+        try (
+                Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                return rs.getInt(1);
+            }
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error getting unread message count: " + e.getMessage());
         }
-        rs.close();
-    } catch (Exception e) {
-        System.err.println("Error getting unread message count: " + e.getMessage());
+
+        return 0;
     }
-
-    return 0;
-}
-
 
     /**
      * Get recent chat conversations for a user
@@ -303,9 +294,9 @@ public class ChatService {
      * @return List of users with whom the user has recent conversations
      */
     public List<User> getRecentConversations(int userId) {
-    List<User> recentUsers = new ArrayList<>();
+        List<User> recentUsers = new ArrayList<>();
 
-    String sql = """
+        String sql = """
         SELECT u.* FROM users u
         JOIN (
             SELECT
@@ -322,36 +313,33 @@ public class ChatService {
         ) sub ON u.id = sub.partner_id
         """;
 
-    try (
-        Connection conn = db.getConnection();
-        PreparedStatement stmt = conn.prepareStatement(sql)
-    ) {
-        stmt.setInt(1, userId);
-        stmt.setInt(2, userId);
-        stmt.setInt(3, userId);
-        stmt.setInt(4, userId);
+        try (
+                Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, userId);
+            stmt.setInt(2, userId);
+            stmt.setInt(3, userId);
+            stmt.setInt(4, userId);
 
-        ResultSet rs = stmt.executeQuery();
-        while (rs.next()) {
-            User user = new User();
-            user.setId(rs.getInt("id"));
-            user.setUsername(rs.getString("username"));
-            user.setFullName(rs.getString("full_name"));
-            user.setEmail(rs.getString("email"));
-            user.setProfilePicture(rs.getString("profile_picture"));
-            user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setFullName(rs.getString("full_name"));
+                user.setEmail(rs.getString("email"));
+                user.setProfilePicture(rs.getString("profile_picture"));
+                user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
 
-            recentUsers.add(user);
+                recentUsers.add(user);
+            }
+
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error retrieving recent conversations: " + e.getMessage());
         }
 
-        rs.close();
-    } catch (Exception e) {
-        System.err.println("Error retrieving recent conversations: " + e.getMessage());
+        return recentUsers;
     }
-
-    return recentUsers;
-}
-
 
     /**
      * Delete a message (only allowed for sender)
@@ -361,10 +349,20 @@ public class ChatService {
      * @return true if deletion was successful, false otherwise
      */
     public boolean deleteMessage(int messageId, int userId) {
-        // TODO: Implement message deletion with sender verification
-        // This will be implemented by Łukasz
+        String sql = "DELETE FROM messages WHERE id = ? AND sender_id = ?";
 
-        return false; // Placeholder return
+        try (
+                Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setInt(1, messageId);
+            stmt.setInt(2, userId);
+
+            int affected = stmt.executeUpdate();
+            return affected > 0;
+
+        } catch (Exception e) {
+            System.err.println("Error deleting message: " + e.getMessage());
+            return false;
+        }
     }
 
     /**
@@ -376,10 +374,47 @@ public class ChatService {
      * @return List of messages containing the search text
      */
     public List<Message> searchMessages(int userId, String searchText, int limit) {
-        // TODO: Implement message search
-        // This will be implemented by Łukasz
+        List<Message> results = new ArrayList<>();
 
-        return null; // Placeholder return
+        String sql = """
+        SELECT * FROM messages
+        WHERE content LIKE ?
+          AND (sender_id = ? OR receiver_id = ?)
+        ORDER BY sent_at DESC
+        LIMIT ?
+        """;
+
+        try (
+                Connection conn = db.getConnection(); PreparedStatement stmt = conn.prepareStatement(sql)) {
+            stmt.setString(1, "%" + searchText + "%");
+            stmt.setInt(2, userId);
+            stmt.setInt(3, userId);
+            stmt.setInt(4, limit);
+
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                Message msg = new Message(
+                        rs.getInt("sender_id"),
+                        rs.getObject("receiver_id") != null ? rs.getInt("receiver_id") : null,
+                        rs.getObject("event_id") != null ? rs.getInt("event_id") : null,
+                        rs.getString("content")
+                );
+                msg.setId(rs.getInt("id"));
+                msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+
+                if (rs.getTimestamp("read_at") != null) {
+                    msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                }
+
+                results.add(msg);
+            }
+
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error searching messages: " + e.getMessage());
+        }
+
+        return results;
     }
 
     /**
@@ -389,11 +424,53 @@ public class ChatService {
      * @return List of events with unread messages
      */
     public List<Event> getEventsWithUnreadMessages(int userId) {
-        // TODO: Implement retrieving events with unread messages
-        // This will be implemented by Łukasz
+    List<Event> events = new ArrayList<>();
 
-        return null; // Placeholder return
+    String sql = """
+        SELECT DISTINCT e.* FROM events e
+        JOIN messages m ON e.id = m.event_id
+        JOIN participants p ON p.event_id = e.id
+        WHERE m.read_at IS NULL
+          AND p.user_id = ?
+          AND m.sender_id != ?
+        ORDER BY m.sent_at DESC
+        """;
+
+    try (
+        Connection conn = db.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)
+    ) {
+        stmt.setInt(1, userId);
+        stmt.setInt(2, userId);
+
+        ResultSet rs = stmt.executeQuery();
+        while (rs.next()) {
+            Event e = new Event();
+            e.setId(rs.getInt("id"));
+            e.setTitle(rs.getString("title"));
+            e.setDescription(rs.getString("description"));
+            e.setSportType(rs.getString("sport_type"));
+            e.setSkillLevel(rs.getString("skill_level"));
+            e.setCreatorId(rs.getInt("creator_id"));
+            e.setLocationName(rs.getString("location_name"));
+            e.setLatitude(rs.getDouble("latitude"));
+            e.setLongitude(rs.getDouble("longitude"));
+            e.setEventDate(rs.getTimestamp("event_date").toLocalDateTime());
+            e.setPrice(rs.getDouble("price"));
+            e.setMaxParticipants(rs.getInt("max_participants"));
+            e.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+
+            events.add(e);
+        }
+
+        rs.close();
+    } catch (Exception e) {
+        System.err.println("Error getting events with unread messages: " + e.getMessage());
     }
+
+    return events;
+}
+
 
     /**
      * Establish WebSocket connection for real-time messaging
@@ -403,7 +480,7 @@ public class ChatService {
      */
     public boolean connectWebSocket(int userId) {
         // TODO: Implement WebSocket connection for real-time messaging
-        // This will be implemented by Łukasz using Tyrus WebSocket client
+        // This could be implemented by Łukasz 
 
         return false; // Placeholder return
     }
@@ -415,6 +492,6 @@ public class ChatService {
      */
     public void disconnectWebSocket(int userId) {
         // TODO: Implement WebSocket disconnection
-        // This will be implemented by Łukasz
+        // This could be implemented by Łukasz
     }
 }
