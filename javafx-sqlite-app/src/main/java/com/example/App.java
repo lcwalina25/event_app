@@ -11,10 +11,21 @@ import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.Image;
+import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
+import javafx.stage.Modality;
 
 import com.jfoenix.controls.*;
 
 import org.controlsfx.control.Notifications;
+
+import com.example.model.Event;
+import com.example.service.EventService;
+import com.example.controller.CreateEventController;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Sports Events Organizer Application
@@ -23,6 +34,9 @@ public class App extends Application
 {
     // Database manager
     private DatabaseManager dbManager;
+
+    // Event service
+    private EventService eventService;
     
     // UI components
     private BorderPane mainLayout;
@@ -39,6 +53,7 @@ public class App extends Application
     public void start(Stage stage) {
         // Initialize database manager
         dbManager = new DatabaseManager();
+        eventService = new EventService();
         try {
             dbManager.createTables();
         } catch (Exception e) {
@@ -116,6 +131,9 @@ public class App extends Application
         
         topNav.getChildren().addAll(createEventBtn, myEventsBtn, calendarBtn, spacer, friendsMenu, userMenu);
         
+        // Connect Create Event button to showCreateEventForm
+        createEventBtn.setOnAction(e -> showCreateEventForm());
+        
         // TODO: Implement event handlers for all navigation buttons
         
         mainLayout.setTop(topNav);
@@ -184,8 +202,16 @@ public class App extends Application
         Button applyFiltersBtn = new JFXButton("Apply Filters");
         applyFiltersBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
         
-        // TODO: Implement filter functionality
-        // This area will be implemented by Michał (Search and filter module)
+        // Connect filter button to event search
+        applyFiltersBtn.setOnAction(e -> {
+            Map<String, Object> filters = new HashMap<>();
+            if (sportFilter.getValue() != null) filters.put("sportType", sportFilter.getValue());
+            if (skillFilter.getValue() != null) filters.put("skillLevel", skillFilter.getValue());
+            filters.put("maxPrice", priceSlider.getValue());
+            if (datePicker.getValue() != null) filters.put("startDate", datePicker.getValue().atStartOfDay());
+            // For demo, endDate is not set
+            updateEventsList(filters);
+        });
         
         filterBar.getChildren().addAll(new Label("Filters:"), sportFilter, skillFilter, 
                                       priceSlider, priceLabel, datePicker, applyFiltersBtn);
@@ -208,30 +234,66 @@ public class App extends Application
         // Events list
         eventsList = new ListView<>();
         VBox.setVgrow(eventsList, Priority.ALWAYS);
-        
-        // Placeholder data - will be populated from database
-        eventsList.getItems().addAll(
-            "Football - Central Park - 5pm",
-            "Tennis - Lincoln Courts - Tomorrow",
-            "Basketball - Community Center - 7pm",
-            "Running - River Trail - Saturday 9am"
-        );
-        
-        // TODO: Implement proper event items with details, join buttons etc.
-        // This will be part of Michał's module for event listing and joining
-        
+
+        // Load events from database
+        updateEventsList(new HashMap<>());
+
         sidebar.getChildren().addAll(sidebarTitle, eventsList);
         mainLayout.setRight(sidebar);
+    }
+
+    /**
+     * Update the events list in the sidebar using EventService
+     */
+    private void updateEventsList(Map<String, Object> filters) {
+        eventsList.getItems().clear();
+        List<Event> events = eventService.searchEvents(filters);
+        if (events == null || events.isEmpty()) {
+            eventsList.getItems().add("No events found.");
+        } else {
+            for (Event event : events) {
+                String display = String.format("%s - %s - %s", event.getSportType(), event.getLocationName(), event.getEventDate());
+                eventsList.getItems().add(display);
+            }
+        }
     }
     
     /**
      * Show an event creation form
      */
     private void showCreateEventForm() {
-        // TODO: Implement event creation UI
-        // This will be part of Michał's module
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/CreateEventForm.fxml"));
+            Parent root = loader.load();
+
+            CreateEventController controller = loader.getController();
+            controller.setCurrentUserId(currentUserId);
+            controller.setCallback(new CreateEventController.EventCreationCallback() {
+                @Override
+                public void onEventCreated(Event event) {
+                    // Close the window and refresh the event list
+                    Stage stage = (Stage) root.getScene().getWindow();
+                    stage.close();
+                    updateEventsList(new HashMap<>());
+                }
+                @Override
+                public void onCancel() {
+                    Stage stage = (Stage) root.getScene().getWindow();
+                    stage.close();
+                }
+            });
+
+            Stage dialog = new Stage();
+            dialog.setTitle("Create Event");
+            dialog.initModality(Modality.APPLICATION_MODAL);
+            dialog.initOwner(mainLayout.getScene().getWindow());
+            dialog.setScene(new Scene(root));
+            dialog.showAndWait();
+        } catch (Exception e) {
+            showError("Error", "Could not open event creation form: " + e.getMessage());
+        }
     }
-    
+
     /**
      * Display user's events
      */
