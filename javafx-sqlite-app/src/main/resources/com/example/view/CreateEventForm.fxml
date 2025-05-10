@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.GridPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.text.Text?>
+<?import com.jfoenix.controls.JFXButton?>
+
+<GridPane fx:controller="com.example.controller.CreateEventController"
+          xmlns:fx="http://javafx.com/fxml" alignment="center" hgap="10" vgap="10" style="-fx-padding: 20;">
+    <VBox spacing="10" GridPane.columnIndex="0" GridPane.rowIndex="0">
+        <Text text="Create New Event" style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+        <Label fx:id="errorLabel" textFill="red" visible="false"/>
+        <TextField fx:id="titleField" promptText="Event Title"/>
+        <TextArea fx:id="descriptionArea" promptText="Description" prefRowCount="3"/>
+        <HBox spacing="10">
+            <ComboBox fx:id="sportTypeComboBox" promptText="Sport Type" prefWidth="150"/>
+            <ComboBox fx:id="skillLevelComboBox" promptText="Skill Level" prefWidth="150"/>
+        </HBox>
+        <TextField fx:id="locationField" promptText="Location"/>
+        <HBox spacing="10">
+            <DatePicker fx:id="datePicker"/>
+            <Spinner fx:id="hourSpinner" prefWidth="80"/>
+            <Spinner fx:id="minuteSpinner" prefWidth="80"/>
+        </HBox>
+        <HBox spacing="10">
+            <Slider fx:id="priceSlider" min="0" max="100" value="0" blockIncrement="1" prefWidth="150"/>
+            <Label fx:id="priceLabel" text="Price: $0.00"/>
+        </HBox>
+        <Spinner fx:id="maxParticipantsSpinner" promptText="Max Participants" prefWidth="150"/>
+        <HBox spacing="10" alignment="center">
+            <JFXButton fx:id="createButton" text="Create" style="-fx-background-color: #2196F3; -fx-text-fill: white;"/>
+            <JFXButton fx:id="cancelButton" text="Cancel"/>
+        </HBox>
+    </VBox>
+</GridPane>
