@@ -184,11 +184,49 @@ public class ChatService {
      * order
      */
     public List<Message> getEventMessages(int eventId, int limit, int offset) {
-        // TODO: Implement retrieving event messages
-        // This will be implemented by Łukasz
+    List<Message> messages = new ArrayList<>();
 
-        return null; // Placeholder return
+    String sql = """
+        SELECT * FROM messages
+        WHERE event_id = ?
+        ORDER BY sent_at DESC
+        LIMIT ? OFFSET ?
+        """;
+
+    try (
+        Connection conn = db.getConnection();
+        PreparedStatement stmt = conn.prepareStatement(sql)
+    ) {
+        stmt.setInt(1, eventId);
+        stmt.setInt(2, limit);
+        stmt.setInt(3, offset);
+
+        ResultSet rs = stmt.executeQuery();
+        while (rs.next()) {
+            Message msg = new Message(
+                rs.getInt("sender_id"),
+                null, // brak receiver_id — to wiadomość grupowa
+                rs.getInt("event_id"),
+                rs.getString("content")
+            );
+            msg.setId(rs.getInt("id"));
+            msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+
+            if (rs.getTimestamp("read_at") != null) {
+                msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+            }
+
+            messages.add(msg);
+        }
+
+        rs.close();
+    } catch (Exception e) {
+        System.err.println("Error fetching event messages: " + e.getMessage());
     }
+
+    return messages;
+}
+
 
     /**
      * Mark messages as read
