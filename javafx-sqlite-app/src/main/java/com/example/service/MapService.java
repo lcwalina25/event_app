@@ -45,8 +45,7 @@ public class MapService {
      */
     public String initializeMapAtLocation(double latitude, double longitude, double zoomLevel) {
         try {
-            if (googleMapsApiKey == null || googleMapsApiKey.isEmpty()
-                    || googleMapsApiKey.equals("AIzaSyC4OTbv7kQw-AnSiansp1e7sVlzYqPPGMA")) {
+            if (googleMapsApiKey == null || googleMapsApiKey.isEmpty()) {
                 return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">"
                         +
                         "<h3 style=\"margin-top: 0;\">Google Maps API Key Required</h3>" +
@@ -83,10 +82,66 @@ public class MapService {
      * @return Updated HTML/JavaScript content for the map with markers
      */
     public String addEventMarkersToMap(List<Event> events) {
-        // TODO: Implement adding event markers to map
-        // This will be implemented by Dominik
+        try {
+            if (googleMapsApiKey == null || googleMapsApiKey.isEmpty()) {
+                return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">"
+                        +
+                        "<h3 style=\"margin-top: 0;\">Google Maps API Key Required</h3>" +
+                        "<p>You need to set a valid Google Maps API key.</p>" +
+                        "<p>1. Go to <a href='https://console.cloud.google.com/'>Google Cloud Console</a></p>" +
+                        "<p>2. Create a project and enable the Maps JavaScript API</p>" +
+                        "<p>3. Create an API key and restrict it to the Maps JavaScript API</p>" +
+                        "<p>4. Replace the example API key in the code</p>" +
+                        "</div></body></html>";
+            }
 
-        return initializeMap(); // Placeholder
+            String htmlTemplate = new String(
+                    getClass().getResourceAsStream("/google_map.html").readAllBytes());
+            htmlTemplate = htmlTemplate.replace("% LATITUDE %", String.valueOf(DEFAULT_LATITUDE));
+            htmlTemplate = htmlTemplate.replace("% LONGITUDE %", String.valueOf(DEFAULT_LONGITUDE));
+            htmlTemplate = htmlTemplate.replace("% ZOOM_LEVEL %", String.valueOf((int) DEFAULT_ZOOM_LEVEL));
+            htmlTemplate = htmlTemplate.replace("%API_KEY%", googleMapsApiKey);
+
+            // Generate JS for markers
+            StringBuilder markersJs = new StringBuilder();
+            markersJs.append("function initMap() {\n");
+            markersJs.append("    var center = { lat: parseFloat(\"" + DEFAULT_LATITUDE + "\"), lng: parseFloat(\""
+                    + DEFAULT_LONGITUDE + "\") };\n");
+            markersJs.append("    var map = new google.maps.Map(document.getElementById('map'), {\n");
+            markersJs.append("        zoom: parseInt(\"" + (int) DEFAULT_ZOOM_LEVEL + "\"),\n");
+            markersJs.append("        center: center\n");
+            markersJs.append("    });\n");
+            for (Event event : events) {
+                markersJs.append("    var marker = new google.maps.Marker({\n");
+                markersJs.append(
+                        "        position: { lat: " + event.getLatitude() + ", lng: " + event.getLongitude() + " },\n");
+                markersJs.append("        map: map,\n");
+                markersJs.append("        title: \"" + event.getTitle().replace("\"", "\\\"") + "\"\n");
+                markersJs.append("    });\n");
+                markersJs.append("    var infowindow = new google.maps.InfoWindow({\n");
+                markersJs.append("        content: '<b>" + event.getTitle().replace("'", "\\'").replace("\"", "\\\"")
+                        + "</b><br/>" +
+                        event.getLocationName().replace("'", "\\'").replace("\"", "\\\"") + "'\n");
+                markersJs.append("    });\n");
+                markersJs.append("    marker.addListener('click', function() { infowindow.open(map, marker); });\n");
+            }
+            markersJs.append("}\n");
+
+            // Replace the original initMap function in the template
+            htmlTemplate = htmlTemplate.replaceFirst(
+                    "function initMap\\(\\) \\{[\\s\\S]*?\\}",
+                    markersJs.toString());
+
+            return htmlTemplate;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">"
+                    +
+                    "<h3 style=\"margin-top: 0;\">Map Loading Error</h3>" +
+                    "<p>" + e.getMessage() + "</p>" +
+                    "<p>Please check if the google_map.html resource file exists in the resources directory.</p>" +
+                    "</div></body></html>";
+        }
     }
 
     /**
@@ -189,9 +244,22 @@ public class MapService {
      */
     public String getDirections(double startLat, double startLon,
             double endLat, double endLon, String mode) {
-        // TODO: Implement directions functionality
-        // This will be implemented by Dominik
+        // Generates a Google Maps directions URL for browser
+        String url = "https://www.google.com/maps/dir/?api=1"
+                + "&origin=" + startLat + "," + startLon
+                + "&destination=" + endLat + "," + endLon
+                + "&travelmode=" + mode;
+        return url;
+    }
 
-        return "Directions functionality to be implemented"; // Placeholder
+    /**
+     * Generate Google Maps URL for a single location (to open in browser)
+     *
+     * @param latitude  Latitude
+     * @param longitude Longitude
+     * @return Google Maps URL
+     */
+    public String getGoogleMapsUrl(double latitude, double longitude) {
+        return "https://www.google.com/maps/search/?api=1&query=" + latitude + "," + longitude;
     }
 }
