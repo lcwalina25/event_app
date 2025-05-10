@@ -2,7 +2,6 @@ package com.example;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -15,11 +14,11 @@ import org.hibernate.SessionFactory;
  * Manages database operations for sports events application
  */
 public class DatabaseManager {
-    
+
     private Connection connection;
     private final String DB_URL = "jdbc:sqlite:application.db";
     private SessionFactory sessionFactory; // For Hibernate implementation
-    
+
     /**
      * Constructor - establishes database connection
      */
@@ -32,7 +31,7 @@ public class DatabaseManager {
             System.err.println("Error connecting to database: " + e.getMessage());
         }
     }
-    
+
     /**
      * Creates database tables if they don't exist
      */
@@ -47,7 +46,7 @@ public class DatabaseManager {
                     "full_name TEXT," +
                     "profile_picture TEXT," +
                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
-            
+
             // Events table
             stmt.execute("CREATE TABLE IF NOT EXISTS events (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -64,7 +63,7 @@ public class DatabaseManager {
                     "max_participants INTEGER," +
                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
                     "FOREIGN KEY(creator_id) REFERENCES users(id))");
-            
+
             // Participants table (many-to-many relationship)
             stmt.execute("CREATE TABLE IF NOT EXISTS participants (" +
                     "user_id INTEGER," +
@@ -73,7 +72,7 @@ public class DatabaseManager {
                     "PRIMARY KEY(user_id, event_id)," +
                     "FOREIGN KEY(user_id) REFERENCES users(id)," +
                     "FOREIGN KEY(event_id) REFERENCES events(id))");
-            
+
             // Friends table (many-to-many relationship)
             stmt.execute("CREATE TABLE IF NOT EXISTS friends (" +
                     "user_id INTEGER," +
@@ -83,7 +82,7 @@ public class DatabaseManager {
                     "PRIMARY KEY(user_id, friend_id)," +
                     "FOREIGN KEY(user_id) REFERENCES users(id)," +
                     "FOREIGN KEY(friend_id) REFERENCES users(id))");
-            
+
             // Messages table
             stmt.execute("CREATE TABLE IF NOT EXISTS messages (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -96,7 +95,7 @@ public class DatabaseManager {
                     "FOREIGN KEY(sender_id) REFERENCES users(id)," +
                     "FOREIGN KEY(receiver_id) REFERENCES users(id)," +
                     "FOREIGN KEY(event_id) REFERENCES events(id))");
-            
+
             // Notifications table
             stmt.execute("CREATE TABLE IF NOT EXISTS notifications (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -107,7 +106,7 @@ public class DatabaseManager {
                     "is_read BOOLEAN DEFAULT 0," +
                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
                     "FOREIGN KEY(user_id) REFERENCES users(id))");
-            
+
             // Reviews table
             stmt.execute("CREATE TABLE IF NOT EXISTS reviews (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
@@ -120,7 +119,7 @@ public class DatabaseManager {
                     "FOREIGN KEY(reviewer_id) REFERENCES users(id))");
         }
     }
-    
+
     /**
      * Inserts sample data into the tables
      */
@@ -128,20 +127,20 @@ public class DatabaseManager {
         // TODO: Implement sample data insertion for the sports events app
         // This will be implemented later to add test users, events, etc.
     }
-    
+
     /**
      * Queries and returns all events
      */
     public String queryEvents() throws SQLException {
         StringBuilder result = new StringBuilder();
         String sql = "SELECT e.*, u.username FROM events e JOIN users u ON e.creator_id = u.id ORDER BY event_date";
-        
+
         try (Statement stmt = connection.createStatement();
              ResultSet rs = stmt.executeQuery(sql)) {
-            
+
             result.append("ID\tTITLE\t\tSPORT\t\tLOCATION\t\tDATE\t\tCREATOR\n");
             result.append("-----------------------------------------------------------------\n");
-            
+
             // Process result set
             while (rs.next()) {
                 int id = rs.getInt("id");
@@ -150,7 +149,7 @@ public class DatabaseManager {
                 String location = rs.getString("location_name");
                 String eventDate = rs.getString("event_date");
                 String creator = rs.getString("username");
-                
+
                 result.append(id).append("\t")
                       .append(title).append("\t\t")
                       .append(sport).append("\t\t")
@@ -158,7 +157,7 @@ public class DatabaseManager {
                       .append(eventDate).append("\t\t")
                       .append(creator).append("\n");
             }
-            
+
             if (result.toString().contains("ID")) {
                 return result.toString();
             } else {
@@ -166,10 +165,10 @@ public class DatabaseManager {
             }
         }
     }
-    
+
     /**
      * Find events by location, sport type and other filters
-     * 
+     *
      * @param sportType The type of sport (optional)
      * @param skillLevel The skill level (optional)
      * @param maxPrice Maximum price (optional)
@@ -178,19 +177,19 @@ public class DatabaseManager {
      * @param radius Search radius in km (optional)
      * @return List of matching events
      */
-    public List<String> findEvents(String sportType, String skillLevel, Double maxPrice, 
+    public List<String> findEvents(String sportType, String skillLevel, Double maxPrice,
                                  Double latitude, Double longitude, Double radius) throws SQLException {
         // Build dynamic query based on provided filters
         // This is a placeholder - actual implementation would use the filters to query the database
-        
+
         List<String> events = new ArrayList<>();
-        
+
         // TODO: Implement actual filtering logic
         // This is where the map integration and search filters would be implemented
-        
+
         return events;
     }
-    
+
     /**
      * Closes the database connection
      */
@@ -203,5 +202,9 @@ public class DatabaseManager {
                 System.err.println("Error closing database connection: " + e.getMessage());
             }
         }
+    }
+
+    public Connection getConnection() {
+        return connection;
     }
 }
