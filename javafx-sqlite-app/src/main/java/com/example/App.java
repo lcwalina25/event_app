@@ -131,7 +131,7 @@ public class App extends Application {
         contentArea = new StackPane();
         contentArea.setPadding(new Insets(10));
 
-        String googleMapsApiKey = "AIzaSyC4OTbv7kQw-AnSiansp1e7sVlzYqPPGMA";
+        String googleMapsApiKey = "AIzaSyB3DBzaBegtMpRkvOSX_7AC-ZVLqZdEHIs";
 
         MapService mapService = new MapService();
         mapService.setGoogleMapsApiKey(googleMapsApiKey);
