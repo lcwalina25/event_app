@@ -26,13 +26,38 @@
             });
         }
     </script>
-    <script src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB3DBzaBegtMpRkvOSX_7AC-ZVLqZdEHIs&v=3&callback=initMap" async defer></script>
+    <script
+        src="https://maps.googleapis.com/maps/api/js?key=AIzaSyB3DBzaBegtMpRkvOSX_7AC-ZVLqZdEHIs&v=3&callback=initMap"
+        async defer></script>
     <!-- Error handling for map loading -->
     <script>
         window.onerror = function (msg, url, line) {
             document.getElementById('map').innerHTML = '<div style="padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;"><h3 style="margin-top: 0;">Map Loading Error</h3><p>' + msg + '</p><p>Please check your Google Maps API key and internet connection.</p></div>';
             return true;
         };
+    </script>
+    <script>
+
+        function clickGoogleIconAndRejectCookies() {
+            var googleIcon = document.querySelector('img[alt="Google"], img[aria-label="Google"]');
+            if (googleIcon) {
+                googleIcon.click();
+                setTimeout(clickRejectCookies, 700);
+            } else {
+
+                setTimeout(clickGoogleIconAndRejectCookies, 500);
+            }
+        }
+        function clickRejectCookies() {
+            var btn = document.querySelector('button[aria-label="Odrzuć wszystko"], button[aria-label="Reject all"], button[aria-label="Zamknij"], button[aria-label="Close"]');
+            if (btn) {
+                btn.click();
+            }
+        }
+        window.addEventListener('load', function () {
+            setTimeout(clickGoogleIconAndRejectCookies, 500);
+            setTimeout(clickRejectCookies, 2000);
+        });
     </script>
 </body>
 
