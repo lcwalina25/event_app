@@ -169,17 +169,13 @@ public class MapService {
     }
 
     /**
-     * Get the user's current location
+     * Get nearby events within a specified radius
      *
-     * @return
+     * @param latitude  Latitude of the center point
+     * @param longitude Longitude of the center point
+     * @param radiusKm  Search radius in kilometers
+     * @return List of events within the specified radius
      */
-    public double[] getCurrentLocation() {
-        // TODO: Implement geolocation to get user's current position
-        // This will be implemented by Dominik
-
-        // Placeholder - return default location (Warsaw)
-        return new double[] { DEFAULT_LATITUDE, DEFAULT_LONGITUDE };
-    }
 
     /**
      * Geocode an address to get coordinates
