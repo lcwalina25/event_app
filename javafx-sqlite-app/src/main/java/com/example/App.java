@@ -28,6 +28,7 @@ import com.example.controller.CreateEventController;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.ArrayList;
 
 /**
  * Sports Events Organizer Application
@@ -49,6 +50,9 @@ public class App extends Application {
     private boolean isLoggedIn = false;
     private int currentUserId = -1;
     private String currentUsername = "";
+
+    // Field to store the list of events - added at the class level
+    private List<Event> eventsData = new ArrayList<>();
 
     @Override
     public void start(Stage stage) {
@@ -149,14 +153,10 @@ public class App extends Application {
         contentArea = new StackPane();
         contentArea.setPadding(new Insets(10));
 
-        String googleMapsApiKey = "AIzaSyB3DBzaBegtMpRkvOSX_7AC-ZVLqZdEHIs";
-
         MapService mapService = new MapService();
-        mapService.setGoogleMapsApiKey(googleMapsApiKey);
-
+        
         // Create the map view component
         MapView mapView = new MapView(mapService);
-        // --- Google Maps integration end ---
 
         // Map filters
         HBox filterBar = createFilterBar();
@@ -238,16 +238,24 @@ public class App extends Application {
         // Events list
         eventsList = new ListView<>();
         VBox.setVgrow(eventsList, Priority.ALWAYS);
+        
+        // Add click handling - move the map to the location of the selected event
+        eventsList.setOnMouseClicked(event -> {
+            int selectedIndex = eventsList.getSelectionModel().getSelectedIndex();
+            if (selectedIndex >= 0 && selectedIndex < eventsData.size()) {
+                Event selectedEvent = eventsData.get(selectedIndex);
+                if (selectedEvent != null) {
+                    double lat = selectedEvent.getLatitude();
+                    double lng = selectedEvent.getLongitude();
+                    System.out.println("Moving map to location: " + selectedEvent.getLocationName() + 
+                                      " [" + lat + ", " + lng + "]");
+                    
+                    // Move the map to the event location
+                    showEventOnMap(selectedEvent);
+                }
+            }
+        });
 
-        // Placeholder data - will be populated from database
-        eventsList.getItems().addAll(
-                "Football - Central Park - 5pm",
-                "Tennis - Lincoln Courts - Tomorrow",
-                "Basketball - Community Center - 7pm",
-                "Running - River Trail - Saturday 9am");
-
-        // TODO: Implement proper event items with details, join buttons etc.
-        // This will be part of Michał's module for event listing and joining
         // Load events from database
         updateEventsList(new HashMap<>());
 
@@ -260,12 +268,21 @@ public class App extends Application {
      */
     private void updateEventsList(Map<String, Object> filters) {
         eventsList.getItems().clear();
+        eventsData.clear();  // Clear the previous list of events
+        
         List<Event> events = eventService.searchEvents(filters);
         if (events == null || events.isEmpty()) {
             eventsList.getItems().add("No events found.");
         } else {
             for (Event event : events) {
-                String display = String.format("%s - %s - %s", event.getSportType(), event.getLocationName(), event.getEventDate());
+                // Add event to data list
+                eventsData.add(event);
+                
+                // Add event information to the UI list
+                String display = String.format("%s - %s - %s", 
+                                             event.getSportType(), 
+                                             event.getLocationName(), 
+                                             event.getEventDate());
                 eventsList.getItems().add(display);
             }
         }
@@ -369,6 +386,42 @@ public class App extends Application {
     private void showProfileEditor() {
         // TODO: Implement profile editing UI
         // This will be part of Mateusz's module for user profile management
+    }
+
+    /**
+     * Shows the selected event on the map, centering the view on its location
+     */
+    private void showEventOnMap(Event event) {
+        if (event == null) return;
+        
+        // Find MapView in component hierarchy
+        for (javafx.scene.Node node : contentArea.getChildren()) {
+            if (node instanceof VBox) {
+                VBox mapContainer = (VBox) node;
+                for (javafx.scene.Node child : mapContainer.getChildren()) {
+                    if (child instanceof MapView) {
+                        MapView mapViewComponent = (MapView) child;
+                        
+                        // Get event data
+                        double lat = event.getLatitude();
+                        double lng = event.getLongitude();
+                        double zoom = 15.0; // Appropriate zoom level to see the area
+                        String locationName = event.getLocationName();
+                        
+                        System.out.println("Moving to event location: " + locationName);
+                        System.out.println("Coordinates: " + lat + ", " + lng);
+                        
+                        // Prepare MapService with appropriate parameters
+                        MapService mapService = new MapService();
+                        
+                        // Display event location on the map
+                        mapViewComponent.setMapLocation(mapService, lat, lng, zoom, locationName);
+                        
+                        break;
+                    }
+                }
+            }
+        }
     }
 
     /**

@@ -50,8 +50,36 @@ public class MapView extends BorderPane {
         setCenter(webView);
     }
 
+    /**
+     * Set the map to show a specific location
+     */
     public void setMapLocation(MapService mapService, double lat, double lng, double zoom) {
         String mapHtml = mapService.initializeMapAtLocation(lat, lng, zoom);
         webEngine.loadContent(mapHtml, "text/html");
+    }
+    
+    /**
+     * Set the map to show a specific location with a name
+     */
+    public void setMapLocation(MapService mapService, double lat, double lng, double zoom, String locationName) {
+        String mapHtml = mapService.initializeMapAtLocation(lat, lng, zoom);
+        webEngine.loadContent(mapHtml, "text/html");
+        
+        // Set up a listener that will execute JS after the page loads
+        webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
+            if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
+                try {
+                    // Directly call the JavaScript function
+                    webEngine.executeScript(
+                        "setMapLocation(" + lat + ", " + lng + ", " + zoom + ", \"" + 
+                        locationName.replace("\"", "\\\"") + "\");"
+                    );
+                    System.out.println("Location set on map: " + locationName);
+                } catch (Exception e) {
+                    System.err.println("Error setting location on map: " + e.getMessage());
+                    e.printStackTrace();
+                }
+            }
+        });
     }
 }
