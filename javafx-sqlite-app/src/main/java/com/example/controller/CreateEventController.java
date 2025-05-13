@@ -56,50 +56,57 @@ public class CreateEventController extends BaseController {
     }
     
     /**
-     * Constructor
+     * JavaFX calls this method after FXML fields are injected.
      */
-    public CreateEventController(DatabaseManager dbManager, int currentUserId, EventCreationCallback callback) {
-        super(dbManager);
-        this.currentUserId = currentUserId;
-        this.callback = callback;
-    }
-    
-    @Override
+    @FXML
     public void initialize() {
-        // Initialize UI components
         errorLabel.setVisible(false);
-        
+
         // Setup sport types
         sportTypeComboBox.getItems().addAll(
-            "Football", "Basketball", "Tennis", "Running", 
+            "Football", "Basketball", "Tennis", "Running",
             "Cycling", "Swimming", "Volleyball", "Yoga", "Other"
         );
-        
+
         // Setup skill levels
         skillLevelComboBox.getItems().addAll(
             "Beginner", "Intermediate", "Advanced", "Professional", "All Levels"
         );
-        
+
         // Setup time spinners
         hourSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 23, 18));
         minuteSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 59, 0, 5));
-        
+
         // Setup max participants spinner
         maxParticipantsSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 100, 10));
-        
+
         // Setup price slider
         priceSlider.valueProperty().addListener((obs, oldVal, newVal) -> {
             priceLabel.setText(String.format("Price: $%.2f", newVal.doubleValue()));
         });
-        
+
         // Default to today's date
         datePicker.setValue(LocalDate.now());
-        
+
         // Add event listeners
         createButton.setOnAction(this::handleCreateEvent);
         cancelButton.setOnAction(this::handleCancel);
     }
     
+    /**
+     * Set the callback for event creation.
+     */
+    public void setCallback(EventCreationCallback callback) {
+        this.callback = callback;
+    }
+
+    /**
+     * Set the current user ID for event creation.
+     */
+    public void setCurrentUserId(int userId) {
+        this.currentUserId = userId;
+    }
+
     /**
      * Handle create event button click
      */
@@ -133,20 +140,25 @@ public class CreateEventController extends BaseController {
             double latitude = 0.0;
             double longitude = 0.0;
             
-            // Create the event
-            // TODO: Implement actual event creation in EventService
-            // This will be implemented by Michał
-            
-            // For template purposes, create a dummy event
-            Event newEvent = new Event(title, sportType, currentUserId, eventDateTime);
-            newEvent.setDescription(description);
-            newEvent.setSkillLevel(skillLevel);
-            newEvent.setLocationName(locationName);
-            newEvent.setLatitude(latitude);
-            newEvent.setLongitude(longitude);
-            newEvent.setPrice(price);
-            newEvent.setMaxParticipants(maxParticipants);
-            
+            // Create the event using EventService
+            com.example.service.EventService eventService = new com.example.service.EventService();
+            Event newEvent = eventService.createEvent(
+                title,
+                description,
+                sportType,
+                skillLevel,
+                currentUserId,
+                locationName,
+                latitude,
+                longitude,
+                eventDateTime,
+                price,
+                maxParticipants
+            );
+            if (newEvent == null) {
+                showError("Failed to create event. Please try again.");
+                return;
+            }
             // Notify the application about event creation
             if (callback != null) {
                 callback.onEventCreated(newEvent);

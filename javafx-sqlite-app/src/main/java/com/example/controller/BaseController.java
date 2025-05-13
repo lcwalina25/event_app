@@ -18,10 +18,13 @@ public abstract class BaseController {
     protected ReviewService reviewService;
     
     // Constructor
+    public BaseController() {
+        this.dbManager = new DatabaseManager();
+        initializeServices();
+    }
+
     public BaseController(DatabaseManager dbManager) {
         this.dbManager = dbManager;
-        
-        // Initialize services
         initializeServices();
     }
     

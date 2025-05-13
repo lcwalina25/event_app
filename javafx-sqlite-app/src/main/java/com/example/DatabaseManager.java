@@ -204,4 +204,11 @@ public class DatabaseManager {
             }
         }
     }
+
+    /**
+     * Returns the JDBC connection for use in services.
+     */
+    public Connection getConnection() {
+        return connection;
+    }
 }
