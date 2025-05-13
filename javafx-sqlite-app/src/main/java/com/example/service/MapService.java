@@ -15,17 +15,6 @@ public class MapService {
     public static final double DEFAULT_ZOOM_LEVEL = 12.0;
     public static final double DEFAULT_SEARCH_RADIUS_KM = 10.0;
 
-    private String googleMapsApiKey = "";
-
-    /**
-     * Set Google Maps API key.
-     *
-     * @param apiKey Google Maps API key
-     */
-    public void setGoogleMapsApiKey(String apiKey) {
-        this.googleMapsApiKey = apiKey;
-    }
-
     /**
      * Initialize the map view with default settings
      *
@@ -45,33 +34,30 @@ public class MapService {
      */
     public String initializeMapAtLocation(double latitude, double longitude, double zoomLevel) {
         try {
-            if (googleMapsApiKey == null || googleMapsApiKey.isEmpty()) {
-                return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">"
-                        +
-                        "<h3 style=\"margin-top: 0;\">Google Maps API Key Required</h3>" +
-                        "<p>You need to set a valid Google Maps API key.</p>" +
-                        "<p>1. Go to <a href='https://console.cloud.google.com/'>Google Cloud Console</a></p>" +
-                        "<p>2. Create a project and enable the Maps JavaScript API</p>" +
-                        "<p>3. Create an API key and restrict it to the Maps JavaScript API</p>" +
-                        "<p>4. Replace the example API key in the code</p>" +
-                        "</div></body></html>";
-            }
-
+            // Load main_map.html for all map functionality
             String htmlTemplate = new String(
-                    getClass().getResourceAsStream("/google_map.html").readAllBytes());
-            htmlTemplate = htmlTemplate.replace("% LATITUDE %", String.valueOf(latitude));
-            htmlTemplate = htmlTemplate.replace("% LONGITUDE %", String.valueOf(longitude));
-            htmlTemplate = htmlTemplate.replace("% ZOOM_LEVEL %", String.valueOf((int) zoomLevel));
-            htmlTemplate = htmlTemplate.replace("%API_KEY%", googleMapsApiKey);
+                    getClass().getResourceAsStream("/main_map.html").readAllBytes());
+            
+            // Initialize map with direct JavaScript function call
+            String mapScript = "<script>\n" +
+                               "window.onload = function() {\n" +
+                               "  initMap();\n" +
+                               "  setMapLocation(" + latitude + ", " + longitude + ", " + zoomLevel + ", \"Selected location\");\n" +
+                               "  setViewMode(); // Set to view mode by default\n" +
+                               "};\n" +
+                               "</script>";
+            
+            // Add initialization script before closing body tag
+            htmlTemplate = htmlTemplate.replace("</body>", mapScript + "\n</body>");
+            
             return htmlTemplate;
         } catch (Exception e) {
             e.printStackTrace();
-            return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">"
-                    +
-                    "<h3 style=\"margin-top: 0;\">Map Loading Error</h3>" +
-                    "<p>" + e.getMessage() + "</p>" +
-                    "<p>Please check if the google_map.html resource file exists in the resources directory.</p>" +
-                    "</div></body></html>";
+            return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">" +
+                   "<h3 style=\"margin-top: 0;\">Map Loading Error</h3>" +
+                   "<p>" + e.getMessage() + "</p>" +
+                   "<p>Please check if the main_map.html resource file exists in the resources directory.</p>" +
+                   "</div></body></html>";
         }
     }
 
@@ -83,75 +69,71 @@ public class MapService {
      */
     public String addEventMarkersToMap(List<Event> events) {
         try {
-            if (googleMapsApiKey == null || googleMapsApiKey.isEmpty()) {
-                return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">"
-                        +
-                        "<h3 style=\"margin-top: 0;\">Google Maps API Key Required</h3>" +
-                        "<p>You need to set a valid Google Maps API key.</p>" +
-                        "<p>1. Go to <a href='https://console.cloud.google.com/'>Google Cloud Console</a></p>" +
-                        "<p>2. Create a project and enable the Maps JavaScript API</p>" +
-                        "<p>3. Create an API key and restrict it to the Maps JavaScript API</p>" +
-                        "<p>4. Replace the example API key in the code</p>" +
-                        "</div></body></html>";
-            }
-
+            // Load main_map.html as base
             String htmlTemplate = new String(
-                    getClass().getResourceAsStream("/google_map.html").readAllBytes());
-            htmlTemplate = htmlTemplate.replace("% LATITUDE %", String.valueOf(DEFAULT_LATITUDE));
-            htmlTemplate = htmlTemplate.replace("% LONGITUDE %", String.valueOf(DEFAULT_LONGITUDE));
-            htmlTemplate = htmlTemplate.replace("% ZOOM_LEVEL %", String.valueOf((int) DEFAULT_ZOOM_LEVEL));
-            htmlTemplate = htmlTemplate.replace("%API_KEY%", googleMapsApiKey);
-
-            // Generate JS for markers
-            StringBuilder markersJs = new StringBuilder();
-            markersJs.append("function initMap() {\n");
-            markersJs.append("    var center = { lat: parseFloat(\"" + DEFAULT_LATITUDE + "\"), lng: parseFloat(\""
-                    + DEFAULT_LONGITUDE + "\") };\n");
-            markersJs.append("    var map = new google.maps.Map(document.getElementById('map'), {\n");
-            markersJs.append("        zoom: parseInt(\"" + (int) DEFAULT_ZOOM_LEVEL + "\"),\n");
-            markersJs.append("        center: center\n");
-            markersJs.append("    });\n");
-            for (Event event : events) {
-                markersJs.append("    var marker = new google.maps.Marker({\n");
-                markersJs.append(
-                        "        position: { lat: " + event.getLatitude() + ", lng: " + event.getLongitude() + " },\n");
-                markersJs.append("        map: map,\n");
-                markersJs.append("        title: \"" + event.getTitle().replace("\"", "\\\"") + "\"\n");
-                markersJs.append("    });\n");
-                markersJs.append("    var infowindow = new google.maps.InfoWindow({\n");
-                markersJs.append("        content: '<b>" + event.getTitle().replace("'", "\\'").replace("\"", "\\\"")
-                        + "</b><br/>" +
-                        event.getLocationName().replace("'", "\\'").replace("\"", "\\\"") + "'\n");
-                markersJs.append("    });\n");
-                markersJs.append("    marker.addListener('click', function() { infowindow.open(map, marker); });\n");
+                    getClass().getResourceAsStream("/main_map.html").readAllBytes());
+            
+            // Generate JS for adding markers
+            StringBuilder markersScript = new StringBuilder();
+            markersScript.append("<script>\n");
+            markersScript.append("window.onload = function() {\n");
+            markersScript.append("  initMap();\n");
+            markersScript.append("  setViewMode();\n");
+            
+            // Calculate center of events or use default
+            double centerLat = DEFAULT_LATITUDE;
+            double centerLng = DEFAULT_LONGITUDE;
+            double centerZoom = DEFAULT_ZOOM_LEVEL;
+            
+            if (events != null && !events.isEmpty()) {
+                // Center on first event by default
+                centerLat = events.get(0).getLatitude();
+                centerLng = events.get(0).getLongitude();
             }
-            markersJs.append("}\n");
-
-            // Replace the original initMap function in the template
-            htmlTemplate = htmlTemplate.replaceFirst(
-                    "function initMap\\(\\) \\{[\\s\\S]*?\\}",
-                    markersJs.toString());
-
+            
+            // Set map center
+            markersScript.append("  map.setView([" + centerLat + ", " + centerLng + "], " + centerZoom + ");\n");
+            
+            // Add markers for all events
+            if (events != null) {
+                for (Event event : events) {
+                    markersScript.append("  var marker = L.marker([" + event.getLatitude() + ", " + 
+                            event.getLongitude() + "]).addTo(map);\n");
+                    
+                    // Create popup content with event details
+                    String popupContent = event.getTitle().replace("'", "\\'").replace("\"", "\\\"") + 
+                            "<br>" + event.getLocationName().replace("'", "\\'").replace("\"", "\\\"") +
+                            "<br>" + event.getSportType() + " - " + event.getSkillLevel();
+                    
+                    markersScript.append("  marker.bindPopup('" + popupContent + "');\n");
+                }
+            }
+            
+            markersScript.append("};\n");
+            markersScript.append("</script>");
+            
+            // Add markers script to HTML before closing body tag
+            htmlTemplate = htmlTemplate.replace("</body>", markersScript.toString() + "\n</body>");
+            
             return htmlTemplate;
         } catch (Exception e) {
             e.printStackTrace();
-            return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">"
-                    +
-                    "<h3 style=\"margin-top: 0;\">Map Loading Error</h3>" +
-                    "<p>" + e.getMessage() + "</p>" +
-                    "<p>Please check if the google_map.html resource file exists in the resources directory.</p>" +
-                    "</div></body></html>";
+            return "<html><body><div style=\"padding: 20px; background-color: #f8d7da; color: #721c24; border: 1px solid #f5c6cb; border-radius: 5px; font-family: Arial, sans-serif;\">" +
+                   "<h3 style=\"margin-top: 0;\">Map Loading Error</h3>" +
+                   "<p>" + e.getMessage() + "</p>" +
+                   "<p>Failed to load map with event markers.</p>" +
+                   "</div></body></html>";
         }
     }
 
     /**
      * Calculate distance between two geographic points in kilometers
      *
-     * @param lat1
-     * @param lon1
-     * @param lat2
-     * @param lon2
-     * @return
+     * @param lat1 First point latitude
+     * @param lon1 First point longitude
+     * @param lat2 Second point latitude
+     * @param lon2 Second point longitude
+     * @return Distance in kilometers
      */
     public double calculateDistance(double lat1, double lon1, double lat2, double lon2) {
         final int EARTH_RADIUS_KM = 6371; // Earth's radius in kilometers
@@ -169,15 +151,6 @@ public class MapService {
     }
 
     /**
-     * Get nearby events within a specified radius
-     *
-     * @param latitude  Latitude of the center point
-     * @param longitude Longitude of the center point
-     * @param radiusKm  Search radius in kilometers
-     * @return List of events within the specified radius
-     */
-
-    /**
      * Geocode an address to get coordinates
      *
      * @param address The address to geocode
@@ -185,7 +158,7 @@ public class MapService {
      */
     public double[] geocodeAddress(String address) {
         // TODO: Implement geocoding (address to coordinates)
-        // This will be implemented by Dominik
+        // This will use OpenStreetMap Nominatim API
 
         return new double[] { DEFAULT_LATITUDE, DEFAULT_LONGITUDE }; // Placeholder
     }
@@ -199,7 +172,7 @@ public class MapService {
      */
     public String reverseGeocode(double latitude, double longitude) {
         // TODO: Implement reverse geocoding (coordinates to address)
-        // This will be implemented by Dominik
+        // This will use OpenStreetMap Nominatim API
 
         return "Unknown Address"; // Placeholder
     }
@@ -212,7 +185,6 @@ public class MapService {
      */
     public String exportToCalendar(Event event) {
         // TODO: Implement calendar export functionality
-        // This will be implemented by Dominik
 
         StringBuilder iCal = new StringBuilder();
         iCal.append("BEGIN:VCALENDAR\n");
@@ -228,34 +200,30 @@ public class MapService {
     }
 
     /**
-     * Get directions between two points
+     * Get directions URL to an event location
      *
      * @param startLat Starting latitude
      * @param startLon Starting longitude
      * @param endLat   Ending latitude
      * @param endLon   Ending longitude
-     * @param mode     Transportation mode ("driving", "walking", "bicycling",
-     *                 "transit")
-     * @return URL or HTML content for directions
+     * @param mode     Transportation mode ("driving", "walking", "bicycling", "transit")
+     * @return URL for directions
      */
     public String getDirections(double startLat, double startLon,
             double endLat, double endLon, String mode) {
-        // Generates a Google Maps directions URL for browser
-        String url = "https://www.google.com/maps/dir/?api=1"
-                + "&origin=" + startLat + "," + startLon
-                + "&destination=" + endLat + "," + endLon
-                + "&travelmode=" + mode;
-        return url;
+        // Generate OpenStreetMap directions URL
+        return "https://www.openstreetmap.org/directions?from=" + 
+               startLat + "," + startLon + "&to=" + endLat + "," + endLon;
     }
 
     /**
-     * Generate Google Maps URL for a single location (to open in browser)
+     * Generate OpenStreetMap URL for a single location (to open in browser)
      *
      * @param latitude  Latitude
      * @param longitude Longitude
-     * @return Google Maps URL
+     * @return OpenStreetMap URL
      */
-    public String getGoogleMapsUrl(double latitude, double longitude) {
-        return "https://www.google.com/maps/search/?api=1&query=" + latitude + "," + longitude;
+    public String getMapUrl(double latitude, double longitude) {
+        return "https://www.openstreetmap.org/?mlat=" + latitude + "&mlon=" + longitude + "&zoom=15";
     }
 }
