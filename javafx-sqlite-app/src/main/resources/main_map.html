@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Sports Events Map</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.7.1/dist/leaflet.css" />
+    <style>
+        html, body, #map {
+            height: 100%;
+            margin: 0;
+            padding: 0;
+        }
+        #info {
+            position: absolute;
+            bottom: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.8);
+            z-index: 1000;
+            padding: 10px;
+            border-radius: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    <div id="info">Click on the map to view or select a location</div>
+    
+    <script src="https://unpkg.com/leaflet@1.7.1/dist/leaflet.js"></script>
+    <script>
+        var map;
+        var currentMarker = null;
+        var selectedLatitude = 0.0;
+        var selectedLongitude = 0.0;
+        var selectedLocationName = "";
+        var mapMode = "view"; // "view" or "select"
+        
+        function initMap() {
+            // Initialize map centered on Poland with appropriate zoom
+            map = L.map('map').setView([52.2297, 21.0122], 6);
+            
+            // Add OpenStreetMap layer
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+            }).addTo(map);
+            
+            // Set up click listener for location selection if in selection mode
+            map.on('click', function(e) {
+                if (mapMode === "select") {
+                    selectedLatitude = e.latlng.lat;
+                    selectedLongitude = e.latlng.lng;
+                    
+                    // Update marker
+                    if (currentMarker) {
+                        map.removeLayer(currentMarker);
+                    }
+                    
+                    currentMarker = L.marker(e.latlng).addTo(map);
+                    
+                    // Display selected coordinates and get location name
+                    document.getElementById('info').innerHTML = 'Retrieving location name...';
+                    
+                    // Use Nominatim API to get location name
+                    reverseGeocode(selectedLatitude, selectedLongitude);
+                }
+            });
+        }
+        
+        // Set map to selection mode (for event creation)
+        function setSelectionMode() {
+            mapMode = "select";
+            document.getElementById('info').innerHTML = 'Click on the map to select event location';
+        }
+        
+        // Set map to view mode (for viewing events)
+        function setViewMode() {
+            mapMode = "view";
+            document.getElementById('info').innerHTML = 'Click on events list to view locations';
+        }
+        
+        // Function to set map location - called from Java
+        function setMapLocation(lat, lng, zoom, locationName) {
+            if (!map) {
+                initMap();
+            }
+            
+            // Set map view to selected location
+            map.setView([lat, lng], zoom);
+            
+            // Remove previous marker if exists
+            if (currentMarker) {
+                map.removeLayer(currentMarker);
+            }
+            
+            // Add marker on the map
+            currentMarker = L.marker([lat, lng]).addTo(map);
+            
+            // Add popup with location name
+            if (locationName) {
+                currentMarker.bindPopup(locationName).openPopup();
+            }
+            
+            // Update info box
+            document.getElementById('info').innerHTML = 'Selected location: ' + (locationName || 
+                ('Lat: ' + lat.toFixed(6) + ', Lng: ' + lng.toFixed(6)));
+        }
+        
+        // Function to get location name from coordinates
+        function reverseGeocode(lat, lng) {
+            var url = `https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lng}&zoom=18&addressdetails=1`;
+            
+            fetch(url)
+                .then(response => response.json())
+                .then(data => {
+                    if (data && data.display_name) {
+                        selectedLocationName = formatLocationName(data);
+                        
+                        document.getElementById('info').innerHTML = 'Selected location: ' + selectedLocationName;
+                        
+                        // Save data in localStorage for backup
+                        localStorage.setItem('selectedLatitude', selectedLatitude);
+                        localStorage.setItem('selectedLongitude', selectedLongitude);
+                        localStorage.setItem('selectedLocationName', selectedLocationName);
+                        
+                        // Try to call Java method
+                        tryUseJavaBridge(lat, lng, selectedLocationName);
+                    } else {
+                        handleReverseGeocodeError("Failed to retrieve location name");
+                    }
+                })
+                .catch(error => {
+                    handleReverseGeocodeError("Fetch error: " + error.message);
+                });
+        }
+        
+        // Format location name in a readable way
+        function formatLocationName(data) {
+            // Try to create meaningful location name
+            if (data.address) {
+                var parts = [];
+                
+                // Add address elements, from most specific
+                if (data.address.attraction) parts.push(data.address.attraction);
+                if (data.address.leisure) parts.push(data.address.leisure);
+                if (data.address.amenity) parts.push(data.address.amenity);
+                if (data.address.building) parts.push(data.address.building);
+                if (data.address.road) parts.push(data.address.road);
+                if (data.address.suburb) parts.push(data.address.suburb);
+                if (data.address.city_district) parts.push(data.address.city_district);
+                if (data.address.town) parts.push(data.address.town);
+                if (data.address.city) parts.push(data.address.city);
+                
+                // If we have address parts, use 2-3 most specific ones
+                if (parts.length > 0) {
+                    // Remove duplicates
+                    parts = [...new Set(parts)];
+                    return parts.slice(0, Math.min(3, parts.length)).join(", ");
+                }
+            }
+            
+            // Fallback to short address version
+            if (data.name) return data.name;
+            
+            // Final fallback to coordinates
+            return `Location: ${selectedLatitude.toFixed(6)}, ${selectedLongitude.toFixed(6)}`;
+        }
+        
+        function handleReverseGeocodeError(errorMsg) {
+            console.error(errorMsg);
+            selectedLocationName = `Location: ${selectedLatitude.toFixed(6)}, ${selectedLongitude.toFixed(6)}`;
+            
+            document.getElementById('info').innerHTML = 'Selected location: ' + selectedLocationName;
+            
+            localStorage.setItem('selectedLatitude', selectedLatitude);
+            localStorage.setItem('selectedLongitude', selectedLongitude);
+            localStorage.setItem('selectedLocationName', selectedLocationName);
+            
+            // Try to call Java method
+            tryUseJavaBridge(selectedLatitude, selectedLongitude, selectedLocationName);
+        }
+        
+        function tryUseJavaBridge(lat, lng, locName) {
+            try {
+                if (window.java) {
+                    if (typeof window.java.onLocationSelected === 'function') {
+                        window.java.onLocationSelected(lat, lng, locName);
+                    } else if (typeof window.java.onMapClick === 'function') {
+                        window.java.onMapClick(lat, lng);
+                    }
+                } else if (window.app && window.app.onLocationSelected) {
+                    window.app.onLocationSelected(lat, lng, locName);
+                } else {
+                    console.log("Manual location selection - click Select button");
+                    document.getElementById('info').innerHTML += '<div><button onclick="confirmLocation()" style="margin-top:10px;padding:5px 10px;background:#4CAF50;color:white;border:none;border-radius:4px;cursor:pointer;">Select</button></div>';
+                }
+            } catch (e) {
+                console.error("Java communication error:", e);
+                document.getElementById('info').innerHTML += '<div style="color:red;margin-top:5px">Cannot connect to application.</div>' +
+                    '<div><button onclick="confirmLocation()" style="margin-top:10px;padding:5px 10px;background:#4CAF50;color:white;border:none;border-radius:4px;cursor:pointer;">Select</button></div>';
+            }
+        }
+        
+        // Function to confirm location (when JavaBridge fails)
+        function confirmLocation() {
+            alert('Location selected: ' + selectedLocationName + '\nYou can now close this window.');
+        }
+        
+        // Initialize map on page load
+        window.onload = function() {
+            initMap();
+            
+            // Check if we're in selection mode (for event creation) or view mode (map browsing)
+            if (window.java && typeof window.java.onLocationSelected === 'function') {
+                setSelectionMode();
+            } else {
+                setViewMode();
+            }
+        };
+    </script>
+</body>
+</html>
