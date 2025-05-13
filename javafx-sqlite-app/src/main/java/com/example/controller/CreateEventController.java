@@ -3,10 +3,13 @@ package com.example.controller;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
+import java.net.URL;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Paths;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -15,8 +18,14 @@ import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Spinner;
 import javafx.scene.control.SpinnerValueFactory;
+import javafx.scene.web.WebEngine;
+import javafx.scene.web.WebView;
+import javafx.stage.Modality;
+import javafx.stage.Stage;
+import javafx.scene.Scene;
+import javafx.scene.layout.VBox;
+import javafx.scene.control.Button;
 
-import com.example.DatabaseManager;
 import com.example.model.Event;
 import com.jfoenix.controls.JFXButton;
 
@@ -40,12 +49,16 @@ public class CreateEventController extends BaseController {
     @FXML private JFXButton createButton;
     @FXML private JFXButton cancelButton;
     @FXML private Label errorLabel;
+    @FXML private JFXButton pickOnMapButton;
     
     // Callback for event creation
     private EventCreationCallback callback;
     
     // Current user ID
     private int currentUserId;
+    
+    private double selectedLatitude = 0.0;
+    private double selectedLongitude = 0.0;
     
     /**
      * Interface for event creation callback
@@ -91,6 +104,7 @@ public class CreateEventController extends BaseController {
         // Add event listeners
         createButton.setOnAction(this::handleCreateEvent);
         cancelButton.setOnAction(this::handleCancel);
+        pickOnMapButton.setOnAction(e -> openMapDialog());
     }
     
     /**
@@ -137,8 +151,8 @@ public class CreateEventController extends BaseController {
             
             // TODO: Implement geocoding to get coordinates from location
             // This will be implemented by Michał with help from Dominik's map module
-            double latitude = 0.0;
-            double longitude = 0.0;
+            double latitude = selectedLatitude;
+            double longitude = selectedLongitude;
             
             // Create the event using EventService
             com.example.service.EventService eventService = new com.example.service.EventService();
@@ -237,5 +251,104 @@ public class CreateEventController extends BaseController {
         priceSlider.setValue(0);
         maxParticipantsSpinner.getValueFactory().setValue(10);
         errorLabel.setVisible(false);
+    }
+
+    /**
+     * Opens a dialog with a map for picking location
+     */
+    private void openMapDialog() {
+        Stage mapStage = new Stage();
+        mapStage.initModality(Modality.APPLICATION_MODAL);
+        mapStage.setTitle("Choose location on map");
+        mapStage.setWidth(800);
+        mapStage.setHeight(600);
+        
+        WebView webView = new WebView();
+        WebEngine webEngine = webView.getEngine();
+        
+        try {
+            // Use main_map.html instead of google_map.html
+            URL mapUrl = getClass().getResource("/main_map.html");
+            if (mapUrl == null) {
+                throw new Exception("Map resource not found");
+            }
+            
+            webEngine.load(mapUrl.toExternalForm());
+            
+            // Add JavaBridge after page load
+            webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
+                if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
+                    try {
+                        // Add JavaBridge
+                        netscape.javascript.JSObject window = (netscape.javascript.JSObject) webEngine.executeScript("window");
+                        window.setMember("java", new Object() {
+                            // New method with location name support
+                            public void onLocationSelected(double lat, double lng, String locationName) {
+                                System.out.println("Selected location: " + locationName);
+                                System.out.println("Coordinates: " + lat + ", " + lng);
+                                selectedLatitude = lat;
+                                selectedLongitude = lng;
+                                
+                                // Set location name in the text field and close the window
+                                javafx.application.Platform.runLater(() -> {
+                                    locationField.setText(locationName);
+                                    mapStage.close();
+                                });
+                            }
+
+                        });
+                        
+                        // Set map to selection mode
+                        webEngine.executeScript("setSelectionMode();");
+                        
+                        System.out.println("JavaBridge initialized successfully");
+                    } catch (Exception e) {
+                        System.err.println("JavaBridge error: " + e.getMessage());
+                        e.printStackTrace();
+                    }
+                }
+            });
+            
+            // Add "Use selected coordinates" button below the map
+            Button confirmButton = new Button("Use selected coordinates");
+            confirmButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 10px 20px;");
+            confirmButton.setOnAction(e -> {
+                // Try to get coordinates from localStorage if JavaBridge failed
+                try {
+                    String latStr = (String) webEngine.executeScript("localStorage.getItem('selectedLatitude')");
+                    String lngStr = (String) webEngine.executeScript("localStorage.getItem('selectedLongitude')");
+                    String locationName = (String) webEngine.executeScript("localStorage.getItem('selectedLocationName')");
+                    
+                    if (latStr != null && lngStr != null) {
+                        selectedLatitude = Double.parseDouble(latStr);
+                        selectedLongitude = Double.parseDouble(lngStr);
+                        
+                        if (locationName != null && !locationName.isEmpty()) {
+                            locationField.setText(locationName);
+                        } else {
+                            locationField.setText(String.format("Lat: %.6f, Lng: %.6f", selectedLatitude, selectedLongitude));
+                        }
+                    }
+                } catch (Exception ex) {
+                    System.err.println("Failed to get coordinates from localStorage: " + ex.getMessage());
+                }
+                
+                mapStage.close();
+            });
+            
+            VBox vbox = new VBox(10);
+            vbox.getChildren().addAll(webView, confirmButton);
+            vbox.setAlignment(javafx.geometry.Pos.CENTER);
+            webView.setPrefHeight(550);  // Give more space for the map
+            
+            Scene scene = new Scene(vbox, 800, 600);
+            mapStage.setScene(scene);
+            mapStage.showAndWait();
+        } catch (Exception ex) {
+            System.err.println("Map loading error: " + ex.getMessage());
+            ex.printStackTrace();
+            errorLabel.setText("Failed to load map: " + ex.getMessage());
+            errorLabel.setVisible(true);
+        }
     }
 }
