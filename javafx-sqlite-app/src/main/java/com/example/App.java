@@ -19,10 +19,8 @@ import com.jfoenix.controls.*;
 
 import org.controlsfx.control.Notifications;
 
-<<<<<<< HEAD
 import com.example.service.MapService;
 import com.example.controller.MapView;
-=======
 import com.example.model.Event;
 import com.example.service.EventService;
 import com.example.controller.CreateEventController;
@@ -30,7 +28,6 @@ import com.example.controller.CreateEventController;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
->>>>>>> origin/EventService
 
 /**
  * Sports Events Organizer Application
@@ -39,12 +36,9 @@ public class App extends Application {
     // Database manager
     private DatabaseManager dbManager;
 
-<<<<<<< HEAD
-=======
     // Event service
     private EventService eventService;
     
->>>>>>> origin/EventService
     // UI components
     private BorderPane mainLayout;
     private WebView mapView;
@@ -138,14 +132,11 @@ public class App extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         topNav.getChildren().addAll(createEventBtn, myEventsBtn, calendarBtn, spacer, friendsMenu, userMenu);
-<<<<<<< HEAD
 
-=======
         
         // Connect Create Event button to showCreateEventForm
         createEventBtn.setOnAction(e -> showCreateEventForm());
         
->>>>>>> origin/EventService
         // TODO: Implement event handlers for all navigation buttons
 
         mainLayout.setTop(topNav);
@@ -211,16 +202,10 @@ public class App extends Application {
         // Apply filters button
         Button applyFiltersBtn = new JFXButton("Apply Filters");
         applyFiltersBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
-<<<<<<< HEAD
 
         // TODO: Implement filter functionality
         // This area will be implemented by Michał (Search and filter module)
 
-        filterBar.getChildren().addAll(new Label("Filters:"), sportFilter, skillFilter,
-                priceSlider, priceLabel, datePicker, applyFiltersBtn);
-
-=======
-        
         // Connect filter button to event search
         applyFiltersBtn.setOnAction(e -> {
             Map<String, Object> filters = new HashMap<>();
@@ -235,7 +220,6 @@ public class App extends Application {
         filterBar.getChildren().addAll(new Label("Filters:"), sportFilter, skillFilter, 
                                       priceSlider, priceLabel, datePicker, applyFiltersBtn);
         
->>>>>>> origin/EventService
         return filterBar;
     }
 
@@ -255,7 +239,6 @@ public class App extends Application {
         eventsList = new ListView<>();
         VBox.setVgrow(eventsList, Priority.ALWAYS);
 
-<<<<<<< HEAD
         // Placeholder data - will be populated from database
         eventsList.getItems().addAll(
                 "Football - Central Park - 5pm",
@@ -265,17 +248,13 @@ public class App extends Application {
 
         // TODO: Implement proper event items with details, join buttons etc.
         // This will be part of Michał's module for event listing and joining
-=======
         // Load events from database
         updateEventsList(new HashMap<>());
->>>>>>> origin/EventService
 
         sidebar.getChildren().addAll(sidebarTitle, eventsList);
         mainLayout.setRight(sidebar);
     }
 
-<<<<<<< HEAD
-=======
     /**
      * Update the events list in the sidebar using EventService
      */
@@ -292,7 +271,6 @@ public class App extends Application {
         }
     }
     
->>>>>>> origin/EventService
     /**
      * Show an event creation form
      */
