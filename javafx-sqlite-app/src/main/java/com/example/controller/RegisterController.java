@@ -29,6 +29,7 @@ public class RegisterController extends BaseController {
 
     private UserService userService;
     private RegistrationCallback registrationCallback;
+    private Runnable showLoginCallback;
 
     /**
      * Callback interface for registration results
@@ -38,9 +39,10 @@ public class RegisterController extends BaseController {
         void onRegistrationFailure(String errorMessage);
     }
 
-    public RegisterController(DatabaseManager dbManager, RegistrationCallback callback) {
+    public RegisterController(DatabaseManager dbManager, RegistrationCallback callback, Runnable showLoginCallback) {
         super(dbManager);
         this.registrationCallback = callback;
+        this.showLoginCallback = showLoginCallback;
         this.userService = new UserService(dbManager);
     }
 
@@ -51,7 +53,11 @@ public class RegisterController extends BaseController {
 
         // Add event listeners
         registerButton.setOnAction(this::handleRegistration);
-        loginLink.setOnAction(this::showLoginForm);
+        loginLink.setOnAction(e -> {
+            if (showLoginCallback != null) {
+                showLoginCallback.run();
+            }
+        });
     }
 
     /**
@@ -95,40 +101,18 @@ public class RegisterController extends BaseController {
             User newUser = userService.registerUser(username, password, email, fullName);
 
             if (newUser != null) {
-                // Registration successful
+                errorLabel.setVisible(false);
                 if (registrationCallback != null) {
                     registrationCallback.onRegistrationSuccess(newUser);
                 }
             } else {
                 showError("Registration failed. Username or email may already be taken.");
-                if (registrationCallback != null) {
-                    registrationCallback.onRegistrationFailure("Registration failed");
-                }
             }
         } catch (Exception e) {
             showError("Registration error: " + e.getMessage());
-            if (registrationCallback != null) {
-                registrationCallback.onRegistrationFailure(e.getMessage());
-            }
         }
     }
 
-    /**
-     * Show login form
-     */
-    private void showLoginForm(ActionEvent event) {
-        try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/fxml/login.fxml"));
-            Parent loginView = loader.load();
-
-            // Switch to login scene
-            Scene scene = registerButton.getScene();
-            scene.setRoot(loginView);
-
-        } catch (IOException e) {
-            showError("Could not load login form: " + e.getMessage());
-        }
-    }
 
     /**
      * Show error message

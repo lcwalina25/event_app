@@ -1,6 +1,10 @@
 package com.example.service;
 
 import java.util.List;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
+import java.sql.Connection;
+import com.example.DatabaseManager;
 import com.example.model.User;
 import com.example.model.Notification;
 
@@ -10,6 +14,15 @@ import com.example.model.Notification;
  */
 public class UserService {
 
+    private Connection dbConnection;
+
+    public UserService() {
+        // Default constructor for legacy usage
+    }
+
+    public UserService(DatabaseManager dbManager) {
+        this.dbConnection = dbManager.getConnection();
+    }
     /**
      * Register a new user in the system
      *
@@ -20,10 +33,27 @@ public class UserService {
      * @return The new User object if registration is successful, null otherwise
      */
     public User registerUser(String username, String password, String email, String fullName) {
-        // TODO: Implement user registration with password hashing
-        // This will be implemented by Mateusz
-        
-        return null; // Placeholder return
+        try {
+            String sql = "INSERT INTO users (username, password, email, full_name) VALUES (?, ?, ?, ?)";
+            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            stmt.setString(1, username);
+            stmt.setString(2, password); // TODO: hash password in production
+            stmt.setString(3, email);
+            stmt.setString(4, fullName);
+            int rows = stmt.executeUpdate();
+            if (rows > 0) {
+                User user = new User();
+                user.setUsername(username);
+                user.setEmail(email);
+                user.setFullName(fullName);
+                return user;
+            }
+            return null;
+        } catch (Exception e) {
+            System.err.println("Registration error: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
     }
 
     /**
@@ -34,35 +64,30 @@ public class UserService {
      * @return The authenticated User object if successful, null otherwise
      */
     public User login(String username, String password) {
-        // TODO: Implement user authentication with password verification
-        // This will be implemented by Mateusz
-        try{
-            String sql = "SELECT * FROM users WHERE username = ? AND password = ?";
-
-            PreparedStatement preparedStatement = dbConnection.preparedStatement(sql);
-            preparedStatement.setString(1, username);
-
-            ResultSet rs = preparedStatement.executeQuery();
+        try {
+            String sql = "SELECT * FROM users WHERE username = ?";
+            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            stmt.setString(1, username);
+            ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
                 String storedPassword = rs.getString("password");
-                boolean passwordMatches = password.equals(storedPassword); // Replace with proper hashing check
-                if (passwordMatches) {
+                if (password.equals(storedPassword)) { // TODO: hash check in production
                     User user = new User();
                     user.setId(rs.getInt("id"));
                     user.setUsername(rs.getString("username"));
                     user.setEmail(rs.getString("email"));
                     user.setFullName(rs.getString("full_name"));
                     user.setProfilePicture(rs.getString("profile_picture"));
-
                     return user;
                 }
             }
-
-            return null; // Placeholder return
+            return null;
         } catch (Exception e) {
             System.err.println("Error during login: " + e.getMessage());
             return null;
+        }
     }
+
 
     /**
      * Update a user's profile information
