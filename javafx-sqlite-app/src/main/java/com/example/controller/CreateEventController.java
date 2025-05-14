@@ -298,10 +298,19 @@ public class CreateEventController extends BaseController {
 
                         });
                         
-                        // Set map to selection mode
+                        // Set map to selection mode and initialize with Warsaw coordinates from MapService
                         webEngine.executeScript("setSelectionMode();");
                         
-                        System.out.println("JavaBridge initialized successfully");
+                        // First ensure map is initialized
+                        webEngine.executeScript("if(!map) initMap();");
+                        
+                        // Then set the view with the correct coordinates from MapService constants
+                        webEngine.executeScript(
+                            "map.setView([" + com.example.service.MapService.DEFAULT_LATITUDE + ", " + 
+                            com.example.service.MapService.DEFAULT_LONGITUDE + "], " + 
+                            com.example.service.MapService.DEFAULT_ZOOM_LEVEL + ");"
+                        );
+
                     } catch (Exception e) {
                         System.err.println("JavaBridge error: " + e.getMessage());
                         e.printStackTrace();

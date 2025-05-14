@@ -35,8 +35,8 @@
         var mapMode = "view"; // "view" or "select"
         
         function initMap() {
-            // Initialize map centered on Poland with appropriate zoom
-            map = L.map('map').setView([52.2297, 21.0122], 6);
+            // Initialize map centered on Warsaw with appropriate zoom (changed from 6 to 12)
+            map = L.map('map').setView([52.2297, 21.0122], 12);
             
             // Add OpenStreetMap layer
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
