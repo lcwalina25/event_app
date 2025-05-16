@@ -137,7 +137,7 @@ public class DatabaseManager {
         String sql = "SELECT e.*, u.username FROM events e JOIN users u ON e.creator_id = u.id ORDER BY event_date";
 
         try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
+                ResultSet rs = stmt.executeQuery(sql)) {
 
             result.append("ID\tTITLE\t\tSPORT\t\tLOCATION\t\tDATE\t\tCREATOR\n");
             result.append("-----------------------------------------------------------------\n");
@@ -152,11 +152,11 @@ public class DatabaseManager {
                 String creator = rs.getString("username");
 
                 result.append(id).append("\t")
-                      .append(title).append("\t\t")
-                      .append(sport).append("\t\t")
-                      .append(location).append("\t\t")
-                      .append(eventDate).append("\t\t")
-                      .append(creator).append("\n");
+                        .append(title).append("\t\t")
+                        .append(sport).append("\t\t")
+                        .append(location).append("\t\t")
+                        .append(eventDate).append("\t\t")
+                        .append(creator).append("\n");
             }
 
             if (result.toString().contains("ID")) {
@@ -170,18 +170,19 @@ public class DatabaseManager {
     /**
      * Find events by location, sport type and other filters
      *
-     * @param sportType The type of sport (optional)
+     * @param sportType  The type of sport (optional)
      * @param skillLevel The skill level (optional)
-     * @param maxPrice Maximum price (optional)
-     * @param latitude Center latitude for location search (optional)
-     * @param longitude Center longitude for location search (optional)
-     * @param radius Search radius in km (optional)
+     * @param maxPrice   Maximum price (optional)
+     * @param latitude   Center latitude for location search (optional)
+     * @param longitude  Center longitude for location search (optional)
+     * @param radius     Search radius in km (optional)
      * @return List of matching events
      */
     public List<String> findEvents(String sportType, String skillLevel, Double maxPrice,
-                                 Double latitude, Double longitude, Double radius) throws SQLException {
+            Double latitude, Double longitude, Double radius) throws SQLException {
         // Build dynamic query based on provided filters
-        // This is a placeholder - actual implementation would use the filters to query the database
+        // This is a placeholder - actual implementation would use the filters to query
+        // the database
 
         List<String> events = new ArrayList<>();
 
@@ -212,10 +213,4 @@ public class DatabaseManager {
         }
     }
 
-    /**
-     * Returns the JDBC connection for use in services.
-     */
-    public Connection getConnection() {
-        return connection;
-    }
 }

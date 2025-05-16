@@ -35,12 +35,15 @@ import java.util.ArrayList;
 /**
  * Sports Events Organizer Application
  */
-public class App extends Application{
+public class App extends Application {
     // Database manager
     private DatabaseManager dbManager;
 
     // Event service
     private EventService eventService;
+
+    // Map service
+    private MapService mapService;
 
     // UI components
     private BorderPane mainLayout;
@@ -48,12 +51,10 @@ public class App extends Application{
     private ListView<String> eventsList;
     private StackPane contentArea;
 
-
     // Authentication state
     private boolean isLoggedIn = false;
     private int currentUserId = -1;
     private String currentUsername = "";
-
 
     // Field to store the list of events - added at the class level
     private List<Event> eventsData = new ArrayList<>();
@@ -62,6 +63,7 @@ public class App extends Application{
     public void start(Stage stage) {
         dbManager = new DatabaseManager();
         eventService = new EventService();
+        mapService = new MapService();
         try {
             dbManager.createTables();
         } catch (Exception e) {
@@ -85,23 +87,23 @@ public class App extends Application{
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/login.fxml"));
             LoginController controller = new LoginController(
-                dbManager,
-                new LoginController.AuthenticationCallback() {
-                    @Override
-                    public void onLoginSuccess(com.example.model.User user) {
-                        isLoggedIn = true;
-                        currentUserId = user.getId();
-                        currentUsername = user.getUsername();
-                        // Start main app
-                        showMainApp(stage);
-                    }
-                    @Override
-                    public void onLoginFailure(String errorMessage) {
-                        // Optionally handle login failure
-                    }
-                },
-                () -> showRegisterScreen(stage)
-            );
+                    dbManager,
+                    new LoginController.AuthenticationCallback() {
+                        @Override
+                        public void onLoginSuccess(com.example.model.User user) {
+                            isLoggedIn = true;
+                            currentUserId = user.getId();
+                            currentUsername = user.getUsername();
+                            // Start main app
+                            showMainApp(stage);
+                        }
+
+                        @Override
+                        public void onLoginFailure(String errorMessage) {
+                            // Optionally handle login failure
+                        }
+                    },
+                    () -> showRegisterScreen(stage));
             loader.setController(controller);
             Parent root = loader.load();
             Scene scene = new Scene(root);
@@ -120,20 +122,20 @@ public class App extends Application{
         try {
             FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/register.fxml"));
             RegisterController controller = new RegisterController(
-                dbManager,
-                new RegisterController.RegistrationCallback() {
-                    @Override
-                    public void onRegistrationSuccess(com.example.model.User user) {
-                        // After registration, go back to login
-                        showLoginScreen(stage);
-                    }
-                    @Override
-                    public void onRegistrationFailure(String errorMessage) {
-                        // Optionally handle registration failure
-                    }
-                },
-                () -> showLoginScreen(stage)
-            );
+                    dbManager,
+                    new RegisterController.RegistrationCallback() {
+                        @Override
+                        public void onRegistrationSuccess(com.example.model.User user) {
+                            // After registration, go back to login
+                            showLoginScreen(stage);
+                        }
+
+                        @Override
+                        public void onRegistrationFailure(String errorMessage) {
+                            // Optionally handle registration failure
+                        }
+                    },
+                    () -> showLoginScreen(stage));
             loader.setController(controller);
             Parent root = loader.load();
             Scene scene = new Scene(root);
@@ -200,7 +202,8 @@ public class App extends Application{
         MenuItem chatItem = new MenuItem("Chat");
         MenuItem invitationsItem = new MenuItem("Invitations");
         MenuItem logoutItem = new MenuItem("Logout");
-        userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(), logoutItem);
+        userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(),
+                logoutItem);
 
         // Add event handlers for menu items
         profileItem.setOnAction(e -> showProfileEditor());
@@ -226,13 +229,9 @@ public class App extends Application{
         // Map placeholder (will be replaced with GMapsFX)
         mapView = new WebView();
 
-        // Sample HTML for map placeholder
+        // Load map with event markers
         mapView.getEngine().loadContent(
-            "<html><body style='margin:0;padding:0;background:#e0e0e0;'>" +
-            "<div style='display:flex;justify-content:center;align-items:center;height:100vh;'>" +
-            "<h2>Interactive Map Placeholder</h2>" +
-            "</div></body></html>"
-        );
+                mapService.addEventMarkersToMap(eventsData));
 
         // Map filters
         HBox filterBar = createFilterBar();
@@ -283,7 +282,7 @@ public class App extends Application{
         // This area will be implemented by Michał (Search and filter module)
 
         filterBar.getChildren().addAll(new Label("Filters:"), sportFilter, skillFilter,
-                                      priceSlider, priceLabel, datePicker, applyFiltersBtn);
+                priceSlider, priceLabel, datePicker, applyFiltersBtn);
 
         return filterBar;
     }
@@ -305,12 +304,26 @@ public class App extends Application{
         VBox.setVgrow(eventsList, Priority.ALWAYS);
 
         // Placeholder data - will be populated from database
-        eventsList.getItems().addAll(
-            "Football - Central Park - 5pm",
-            "Tennis - Lincoln Courts - Tomorrow",
-            "Basketball - Community Center - 7pm",
-            "Running - River Trail - Saturday 9am"
-        );
+        // eventsList.getItems().addAll(
+        // "Football - Central Park - 5pm",
+        // "Tennis - Lincoln Courts - Tomorrow",
+        // "Basketball - Community Center - 7pm",
+        // "Running - River Trail - Saturday 9am"
+        // );
+
+        // Obsługa kliknięcia na event na liście
+        eventsList.setOnMouseClicked(event -> {
+            int selectedIdx = eventsList.getSelectionModel().getSelectedIndex();
+            if (selectedIdx >= 0 && selectedIdx < eventsData.size()) {
+                Event selectedEvent = eventsData.get(selectedIdx);
+                // Przeładuj mapę na lokalizację eventu
+                mapView.getEngine().loadContent(
+                        mapService.initializeMapAtLocation(
+                                selectedEvent.getLatitude(),
+                                selectedEvent.getLongitude(),
+                                MapService.DEFAULT_ZOOM_LEVEL));
+            }
+        });
 
         // TODO: Implement proper event items with details, join buttons etc.
         // This will be part of Michał's module for event listing and joining
@@ -337,6 +350,7 @@ public class App extends Application{
                     stage.close();
                     updateEventsList(new HashMap<>());
                 }
+
                 @Override
                 public void onCancel() {
                     Stage stage = (Stage) root.getScene().getWindow();
@@ -425,13 +439,20 @@ public class App extends Application{
     private void updateEventsList(Map<String, Object> filters) {
         try {
             // Get events from service based on filters
-            eventsData = eventService.getEvents(filters);
+            eventsData = eventService.searchEvents(filters);
 
             // Clear and update the list view
             eventsList.getItems().clear();
             for (Event event : eventsData) {
-                eventsList.getItems().add(event.getName() + " - " + event.getLocation() + " - " + event.getStartTime());
+                eventsList.getItems().add(
+                        event.getTitle() + " - " +
+                                event.getLocationName() + " - " +
+                                event.getEventDate());
             }
+
+            // Przeładuj mapę z nowymi markerami
+            mapView.getEngine().loadContent(
+                    mapService.addEventMarkersToMap(eventsData));
         } catch (Exception e) {
             showError("Error loading events", e.getMessage());
         }
