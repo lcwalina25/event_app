@@ -164,6 +164,9 @@ public class App extends Application {
         stage.setTitle("Sports Events Organizer");
         stage.setScene(scene);
         stage.show();
+
+        // Load events from database immediately after showing main app
+        updateEventsList(new HashMap<>());
     }
 
     /**
@@ -233,6 +236,13 @@ public class App extends Application {
         mapView.getEngine().loadContent(
                 mapService.addEventMarkersToMap(eventsData));
 
+        // Reset map to show all events when clicking anywhere on the map (except event list)
+        mapView.setOnMouseClicked(e -> {
+            mapView.getEngine().loadContent(
+                mapService.addEventMarkersToMap(eventsData)
+            );
+        });
+
         // Map filters
         HBox filterBar = createFilterBar();
 
@@ -278,11 +288,35 @@ public class App extends Application {
         Button applyFiltersBtn = new JFXButton("Apply Filters");
         applyFiltersBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
 
-        // TODO: Implement filter functionality
-        // This area will be implemented by Michał (Search and filter module)
+        // Reset filters button
+        Button resetFiltersBtn = new JFXButton("Reset");
+        resetFiltersBtn.setStyle("-fx-background-color: #e0e0e0; -fx-text-fill: #333;");
+
+        applyFiltersBtn.setOnAction(e -> {
+            Map<String, Object> filters = new HashMap<>();
+            if (sportFilter.getValue() != null && !sportFilter.getValue().isEmpty()) {
+                filters.put("sportType", sportFilter.getValue());
+            }
+            if (skillFilter.getValue() != null && !skillFilter.getValue().isEmpty()) {
+                filters.put("skillLevel", skillFilter.getValue());
+            }
+            filters.put("maxPrice", priceSlider.getValue());
+            if (datePicker.getValue() != null) {
+                filters.put("startDate", datePicker.getValue().atStartOfDay());
+            }
+            updateEventsList(filters);
+        });
+
+        resetFiltersBtn.setOnAction(e -> {
+            sportFilter.getSelectionModel().clearSelection();
+            skillFilter.getSelectionModel().clearSelection();
+            priceSlider.setValue(50);
+            datePicker.setValue(null);
+            updateEventsList(new HashMap<>());
+        });
 
         filterBar.getChildren().addAll(new Label("Filters:"), sportFilter, skillFilter,
-                priceSlider, priceLabel, datePicker, applyFiltersBtn);
+                                      priceSlider, priceLabel, datePicker, applyFiltersBtn, resetFiltersBtn);
 
         return filterBar;
     }
