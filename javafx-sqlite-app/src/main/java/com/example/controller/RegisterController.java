@@ -22,7 +22,6 @@ public class RegisterController extends BaseController {
     @FXML private TextField fullNameField;
     @FXML private PasswordField passwordField;
     @FXML private PasswordField confirmPasswordField;
-    @FXML private CheckBox termsCheckbox;
     @FXML private JFXButton registerButton;
     @FXML private Hyperlink loginLink;
     @FXML private Label errorLabel;
@@ -85,10 +84,7 @@ public class RegisterController extends BaseController {
             return;
         }
 
-        if (!termsCheckbox.isSelected()) {
-            showError("You must agree to the Terms and Conditions");
-            return;
-        }
+
 
         // Validate email format
         if (!email.matches("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$")) {

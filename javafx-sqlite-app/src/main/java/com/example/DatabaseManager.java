@@ -9,7 +9,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-import org.hibernate.SessionFactory;
 
 /**
  * Manages database operations for sports events application
@@ -18,7 +17,6 @@ public class DatabaseManager {
 
     private Connection connection;
     private final String DB_URL = "jdbc:sqlite:" + System.getProperty("user.dir") + "/application.db";
-    private SessionFactory sessionFactory; // For Hibernate implementation
 
     /**
      * Constructor - establishes database connection

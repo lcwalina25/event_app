@@ -39,7 +39,8 @@
         <JFXButton fx:id="loginButton"
                   text="Login"
                   prefWidth="200"
-                  styleClass="login-button"/>
+                  styleClass="login-button"
+                  style="-fx-border-color:rgb(15, 166, 216); -fx-border-width: 1px; -fx-border-radius: 3px;"/>
 
         <!-- Register link -->
         <HBox alignment="CENTER" spacing="5">

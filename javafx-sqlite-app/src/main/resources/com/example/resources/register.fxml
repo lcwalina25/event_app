@@ -49,17 +49,12 @@
                       promptText="Confirm Password"
                       styleClass="form-field"/>
 
-        <!-- Terms and Conditions -->
-        <HBox alignment="CENTER_LEFT" spacing="10">
-            <CheckBox fx:id="termsCheckbox"/>
-            <Label text="I agree to the Terms and Conditions" wrapText="true"/>
-        </HBox>
-
         <!-- Register button -->
         <JFXButton fx:id="registerButton"
                   text="Register"
                   prefWidth="200"
-                  styleClass="register-button"/>
+                  styleClass="register-button"
+                  style="-fx-border-color: rgb(15, 166, 216); -fx-border-width: 1px; -fx-border-radius: 3px;"/>
 
         <!-- Back to login link -->
         <HBox alignment="CENTER">

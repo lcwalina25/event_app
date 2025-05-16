@@ -237,11 +237,11 @@ public class App extends Application {
                 mapService.addEventMarkersToMap(eventsData));
 
         // Reset map to show all events when clicking anywhere on the map (except event list)
-        mapView.setOnMouseClicked(e -> {
-            mapView.getEngine().loadContent(
-                mapService.addEventMarkersToMap(eventsData)
-            );
-        });
+        // mapView.setOnMouseClicked(e -> {
+        //     mapView.getEngine().loadContent(
+        //         mapService.addEventMarkersToMap(eventsData)
+        //     );
+        // });
 
         // Map filters
         HBox filterBar = createFilterBar();
