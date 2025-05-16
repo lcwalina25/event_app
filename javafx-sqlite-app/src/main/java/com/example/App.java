@@ -62,7 +62,7 @@ public class App extends Application {
     @Override
     public void start(Stage stage) {
         dbManager = new DatabaseManager();
-        eventService = new EventService();
+        eventService = new EventService(dbManager);
         mapService = new MapService();
         try {
             dbManager.createTables();
@@ -342,6 +342,7 @@ public class App extends Application {
 
             CreateEventController controller = loader.getController();
             controller.setCurrentUserId(currentUserId);
+            controller.setEventService(eventService);
             controller.setCallback(new CreateEventController.EventCreationCallback() {
                 @Override
                 public void onEventCreated(Event event) {

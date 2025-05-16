@@ -34,7 +34,7 @@ import com.jfoenix.controls.JFXButton;
  * This class is part of Michał's module for event creation.
  */
 public class CreateEventController extends BaseController {
-    
+
     @FXML private TextField titleField;
     @FXML private TextArea descriptionArea;
     @FXML private ComboBox<String> sportTypeComboBox;
@@ -50,16 +50,24 @@ public class CreateEventController extends BaseController {
     @FXML private JFXButton cancelButton;
     @FXML private Label errorLabel;
     @FXML private JFXButton pickOnMapButton;
-    
+
     // Callback for event creation
     private EventCreationCallback callback;
-    
+
     // Current user ID
     private int currentUserId;
-    
+
     private double selectedLatitude = 0.0;
     private double selectedLongitude = 0.0;
-    
+
+    // Add EventService instance
+    private com.example.service.EventService eventService;
+
+    // Setter for EventService
+    public void setEventService(com.example.service.EventService eventService) {
+        this.eventService = eventService;
+    }
+
     /**
      * Interface for event creation callback
      */
@@ -67,7 +75,7 @@ public class CreateEventController extends BaseController {
         void onEventCreated(Event event);
         void onCancel();
     }
-    
+
     /**
      * JavaFX calls this method after FXML fields are injected.
      */
@@ -106,7 +114,7 @@ public class CreateEventController extends BaseController {
         cancelButton.setOnAction(this::handleCancel);
         pickOnMapButton.setOnAction(e -> openMapDialog());
     }
-    
+
     /**
      * Set the callback for event creation.
      */
@@ -129,7 +137,7 @@ public class CreateEventController extends BaseController {
         if (!validateInput()) {
             return;
         }
-        
+
         try {
             // Get values from form
             String title = titleField.getText().trim();
@@ -137,26 +145,25 @@ public class CreateEventController extends BaseController {
             String sportType = sportTypeComboBox.getValue();
             String skillLevel = skillLevelComboBox.getValue();
             String locationName = locationField.getText().trim();
-            
+
             // Create date-time from date picker and time spinners
             LocalDate date = datePicker.getValue();
             LocalTime time = LocalTime.of(
-                hourSpinner.getValue(), 
+                hourSpinner.getValue(),
                 minuteSpinner.getValue()
             );
             LocalDateTime eventDateTime = LocalDateTime.of(date, time);
-            
+
             double price = priceSlider.getValue();
             int maxParticipants = maxParticipantsSpinner.getValue();
-            
+
             // TODO: Implement geocoding to get coordinates from location
             // This will be implemented by Michał with help from Dominik's map module
             double latitude = selectedLatitude;
             double longitude = selectedLongitude;
-            
-            // Create the event using EventService
-            com.example.service.EventService eventService = new com.example.service.EventService();
-            Event newEvent = eventService.createEvent(
+
+            // Use the injected EventService instance
+            Event newEvent = this.eventService.createEvent(
                 title,
                 description,
                 sportType,
@@ -177,12 +184,12 @@ public class CreateEventController extends BaseController {
             if (callback != null) {
                 callback.onEventCreated(newEvent);
             }
-            
+
         } catch (Exception e) {
             showError("Error creating event: " + e.getMessage());
         }
     }
-    
+
     /**
      * Handle cancel button click
      */
@@ -191,7 +198,7 @@ public class CreateEventController extends BaseController {
             callback.onCancel();
         }
     }
-    
+
     /**
      * Validate form input
      */
@@ -200,34 +207,34 @@ public class CreateEventController extends BaseController {
             showError("Event title is required");
             return false;
         }
-        
+
         if (sportTypeComboBox.getValue() == null) {
             showError("Sport type is required");
             return false;
         }
-        
+
         if (locationField.getText().trim().isEmpty()) {
             showError("Location is required");
             return false;
         }
-        
+
         if (datePicker.getValue() == null) {
             showError("Date is required");
             return false;
         }
-        
+
         // Check if date is in the future
         LocalDate selectedDate = datePicker.getValue();
         LocalDate today = LocalDate.now();
-        
+
         if (selectedDate.isBefore(today)) {
             showError("Event date must be in the future");
             return false;
         }
-        
+
         return true;
     }
-    
+
     /**
      * Show error message
      */
@@ -235,7 +242,7 @@ public class CreateEventController extends BaseController {
         errorLabel.setText(message);
         errorLabel.setVisible(true);
     }
-    
+
     /**
      * Clear the form
      */
@@ -262,19 +269,19 @@ public class CreateEventController extends BaseController {
         mapStage.setTitle("Choose location on map");
         mapStage.setWidth(800);
         mapStage.setHeight(600);
-        
+
         WebView webView = new WebView();
         WebEngine webEngine = webView.getEngine();
-        
+
         try {
             // Use main_map.html instead of google_map.html
             URL mapUrl = getClass().getResource("/main_map.html");
             if (mapUrl == null) {
                 throw new Exception("Map resource not found");
             }
-            
+
             webEngine.load(mapUrl.toExternalForm());
-            
+
             // Add JavaBridge after page load
             webEngine.getLoadWorker().stateProperty().addListener((obs, oldState, newState) -> {
                 if (newState == javafx.concurrent.Worker.State.SUCCEEDED) {
@@ -288,7 +295,7 @@ public class CreateEventController extends BaseController {
                                 System.out.println("Coordinates: " + lat + ", " + lng);
                                 selectedLatitude = lat;
                                 selectedLongitude = lng;
-                                
+
                                 // Set location name in the text field and close the window
                                 javafx.application.Platform.runLater(() -> {
                                     locationField.setText(locationName);
@@ -297,17 +304,17 @@ public class CreateEventController extends BaseController {
                             }
 
                         });
-                        
+
                         // Set map to selection mode and initialize with Warsaw coordinates from MapService
                         webEngine.executeScript("setSelectionMode();");
-                        
+
                         // First ensure map is initialized
                         webEngine.executeScript("if(!map) initMap();");
-                        
+
                         // Then set the view with the correct coordinates from MapService constants
                         webEngine.executeScript(
-                            "map.setView([" + com.example.service.MapService.DEFAULT_LATITUDE + ", " + 
-                            com.example.service.MapService.DEFAULT_LONGITUDE + "], " + 
+                            "map.setView([" + com.example.service.MapService.DEFAULT_LATITUDE + ", " +
+                            com.example.service.MapService.DEFAULT_LONGITUDE + "], " +
                             com.example.service.MapService.DEFAULT_ZOOM_LEVEL + ");"
                         );
 
@@ -317,7 +324,7 @@ public class CreateEventController extends BaseController {
                     }
                 }
             });
-            
+
             // Add "Use selected coordinates" button below the map
             Button confirmButton = new Button("Use selected coordinates");
             confirmButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white; -fx-padding: 10px 20px;");
@@ -327,11 +334,11 @@ public class CreateEventController extends BaseController {
                     String latStr = (String) webEngine.executeScript("localStorage.getItem('selectedLatitude')");
                     String lngStr = (String) webEngine.executeScript("localStorage.getItem('selectedLongitude')");
                     String locationName = (String) webEngine.executeScript("localStorage.getItem('selectedLocationName')");
-                    
+
                     if (latStr != null && lngStr != null) {
                         selectedLatitude = Double.parseDouble(latStr);
                         selectedLongitude = Double.parseDouble(lngStr);
-                        
+
                         if (locationName != null && !locationName.isEmpty()) {
                             locationField.setText(locationName);
                         } else {
@@ -341,15 +348,15 @@ public class CreateEventController extends BaseController {
                 } catch (Exception ex) {
                     System.err.println("Failed to get coordinates from localStorage: " + ex.getMessage());
                 }
-                
+
                 mapStage.close();
             });
-            
+
             VBox vbox = new VBox(10);
             vbox.getChildren().addAll(webView, confirmButton);
             vbox.setAlignment(javafx.geometry.Pos.CENTER);
             webView.setPrefHeight(550);  // Give more space for the map
-            
+
             Scene scene = new Scene(vbox, 800, 600);
             mapStage.setScene(scene);
             mapStage.showAndWait();

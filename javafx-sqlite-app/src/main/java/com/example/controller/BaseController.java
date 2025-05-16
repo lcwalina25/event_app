@@ -9,14 +9,14 @@ import com.example.DatabaseManager;
 public abstract class BaseController {
     // Database manager
     protected DatabaseManager dbManager;
-    
+
     // Services
     protected UserService userService;
     protected EventService eventService;
     protected MapService mapService;
     protected ChatService chatService;
     protected ReviewService reviewService;
-    
+
     // Constructor
     public BaseController() {
         this.dbManager = new DatabaseManager();
@@ -27,18 +27,18 @@ public abstract class BaseController {
         this.dbManager = dbManager;
         initializeServices();
     }
-    
+
     /**
      * Initialize all service objects
      */
     private void initializeServices() {
         userService = new UserService();
-        eventService = new EventService();
+        eventService = new EventService(dbManager);
         mapService = new MapService();
         chatService = new ChatService();
         reviewService = new ReviewService();
     }
-    
+
     /**
      * Method to be implemented by each controller to initialize its specific components
      */

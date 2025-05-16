@@ -13,10 +13,15 @@ import com.example.model.Review;
  * This class is part of Michał's module for event creation, search, and joining.
  */
 public class EventService {
-    
+    private final com.example.DatabaseManager dbManager;
+
+    public EventService(com.example.DatabaseManager dbManager) {
+        this.dbManager = dbManager;
+    }
+
     /**
      * Create a new event
-     * 
+     *
      * @param title Event title
      * @param description Event description
      * @param sportType Type of sport
@@ -30,14 +35,13 @@ public class EventService {
      * @param maxParticipants Maximum number of participants (0 for unlimited)
      * @return The created Event if successful, null otherwise
      */
-    public Event createEvent(String title, String description, String sportType, 
+    public Event createEvent(String title, String description, String sportType,
                            String skillLevel, int creatorId, String locationName,
                            double latitude, double longitude, LocalDateTime eventDate,
                            double price, int maxParticipants) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         Event event = null;
         String sql = "INSERT INTO events (title, description, sport_type, skill_level, creator_id, location_name, latitude, longitude, event_date, price, max_participants, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
-        try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+        try (java.sql.PreparedStatement stmt = this.dbManager.getConnection().prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
             stmt.setString(1, title);
             stmt.setString(2, description);
             stmt.setString(3, sportType);
@@ -77,20 +81,17 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return event;
     }
-    
+
     /**
      * Get an event by its ID
-     * 
+     *
      * @param eventId The event ID
      * @return The Event object if found, null otherwise
      */
     public Event getEventById(int eventId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         Event event = null;
         String sql = "SELECT * FROM events WHERE id = ?";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
@@ -121,15 +122,13 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return event;
     }
-    
+
     /**
      * Update an existing event
-     * 
+     *
      * @param eventId ID of the event to update
      * @param title New title (or null for no change)
      * @param description New description (or null for no change)
@@ -141,11 +140,10 @@ public class EventService {
      * @param maxParticipants New max participants (or -1 for no change)
      * @return true if update was successful, false otherwise
      */
-    public boolean updateEvent(int eventId, String title, String description, 
+    public boolean updateEvent(int eventId, String title, String description,
                              LocalDateTime eventDate, String locationName,
-                             double latitude, double longitude, 
+                             double latitude, double longitude,
                              double price, int maxParticipants) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         StringBuilder sql = new StringBuilder("UPDATE events SET ");
         boolean first = true;
         if (title != null) { sql.append("title = ?"); first = false; }
@@ -173,20 +171,17 @@ public class EventService {
         } catch (Exception e) {
             e.printStackTrace();
             return false;
-        } finally {
-            dbManager.closeConnection();
         }
     }
-    
+
     /**
      * Delete an event
-     * 
+     *
      * @param eventId ID of the event to delete
      * @param userId ID of the user attempting to delete (must be creator)
      * @return true if deletion was successful, false otherwise
      */
     public boolean deleteEvent(int eventId, int userId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         String checkSql = "SELECT creator_id FROM events WHERE id = ?";
         String deleteSql = "DELETE FROM events WHERE id = ?";
         try (java.sql.PreparedStatement checkStmt = dbManager.getConnection().prepareStatement(checkSql)) {
@@ -202,21 +197,18 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return false;
     }
-    
+
     /**
      * Search for events based on various criteria
-     * 
-     * @param filters Map of filter names to values (sportType, skillLevel, maxPrice, 
+     *
+     * @param filters Map of filter names to values (sportType, skillLevel, maxPrice,
      *                locationName, startDate, endDate, etc.)
      * @return List of events matching the criteria
      */
     public List<Event> searchEvents(Map<String, Object> filters) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         List<Event> events = new java.util.ArrayList<>();
         StringBuilder sql = new StringBuilder("SELECT * FROM events WHERE 1=1");
         java.util.List<Object> params = new java.util.ArrayList<>();
@@ -278,37 +270,34 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return events;
     }
-    
+
     /**
      * Search for events near a geographic location
-     * 
+     *
      * @param latitude Center latitude
      * @param longitude Center longitude
      * @param radiusKm Search radius in kilometers
      * @param limit Maximum number of results to return
      * @return List of events within the radius
      */
-    public List<Event> searchEventsByLocation(double latitude, double longitude, 
+    public List<Event> searchEventsByLocation(double latitude, double longitude,
                                             double radiusKm, int limit) {
         // TODO: Implement event search by geographic location
         // This will be implemented by Michał
-        
+
         return null; // Placeholder return
     }
-    
+
     /**
      * Get events created by a specific user
-     * 
+     *
      * @param userId The creator's user ID
      * @return List of events created by the user
      */
     public List<Event> getEventsByCreator(int userId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         List<Event> events = new java.util.ArrayList<>();
         String sql = "SELECT * FROM events WHERE creator_id = ? ORDER BY event_date";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
@@ -340,20 +329,17 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return events;
     }
-    
+
     /**
      * Get events that a user is participating in
-     * 
+     *
      * @param userId The participant's user ID
      * @return List of events the user is participating in
      */
     public List<Event> getEventsByParticipant(int userId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         List<Event> events = new java.util.ArrayList<>();
         String sql = "SELECT e.* FROM events e JOIN participants p ON e.id = p.event_id WHERE p.user_id = ? ORDER BY e.event_date";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
@@ -385,14 +371,11 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return events;
     }
-    
+
     public boolean joinEvent(int eventId, int userId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         String checkSql = "SELECT COUNT(*) FROM participants WHERE event_id = ? AND user_id = ?";
         String countSql = "SELECT COUNT(*) AS cnt FROM participants WHERE event_id = ?";
         String maxSql = "SELECT max_participants FROM events WHERE id = ?";
@@ -430,13 +413,10 @@ public class EventService {
         } catch (Exception e) {
             e.printStackTrace();
             return false;
-        } finally {
-            dbManager.closeConnection();
         }
     }
-    
+
     public boolean leaveEvent(int eventId, int userId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         String sql = "DELETE FROM participants WHERE event_id = ? AND user_id = ?";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
             stmt.setInt(1, eventId);
@@ -446,13 +426,10 @@ public class EventService {
         } catch (Exception e) {
             e.printStackTrace();
             return false;
-        } finally {
-            dbManager.closeConnection();
         }
     }
-    
+
     public List<User> getEventParticipants(int eventId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         List<User> users = new java.util.ArrayList<>();
         String sql = "SELECT u.* FROM users u JOIN participants p ON u.id = p.user_id WHERE p.event_id = ?";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
@@ -470,14 +447,11 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return users;
     }
-    
+
     public boolean isParticipating(int eventId, int userId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         String sql = "SELECT 1 FROM participants WHERE event_id = ? AND user_id = ?";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
             stmt.setInt(1, eventId);
@@ -488,13 +462,10 @@ public class EventService {
         } catch (Exception e) {
             e.printStackTrace();
             return false;
-        } finally {
-            dbManager.closeConnection();
         }
     }
-    
+
     public List<Review> getEventReviews(int eventId) {
-        com.example.DatabaseManager dbManager = new com.example.DatabaseManager();
         List<Review> reviews = new java.util.ArrayList<>();
         String sql = "SELECT * FROM reviews WHERE event_id = ?";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
@@ -516,8 +487,6 @@ public class EventService {
             }
         } catch (Exception e) {
             e.printStackTrace();
-        } finally {
-            dbManager.closeConnection();
         }
         return reviews;
     }
