@@ -2,18 +2,14 @@ package com.example.controller;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
+
 import javafx.scene.control.*;
-import javafx.stage.Stage;
 
 import com.example.DatabaseManager;
 import com.example.model.User;
 import com.example.service.UserService;
 import com.jfoenix.controls.JFXButton;
 
-import java.io.IOException;
 
 public class RegisterController extends BaseController {
 

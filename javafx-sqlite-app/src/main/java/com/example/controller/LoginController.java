@@ -2,13 +2,12 @@ package com.example.controller;
 
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
-import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 import javafx.scene.control.Hyperlink;
 import javafx.scene.layout.VBox;
-import javafx.stage.Stage;
+
 
 import com.example.DatabaseManager;
 import com.example.model.User;

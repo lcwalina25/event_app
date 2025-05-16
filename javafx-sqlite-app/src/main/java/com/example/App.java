@@ -10,19 +10,16 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
-import javafx.scene.image.ImageView;
-import javafx.scene.image.Image;
+
 import javafx.stage.Modality;
 
 import com.jfoenix.controls.*;
 
-import org.controlsfx.control.Notifications;
 
 import com.example.controller.LoginController;
 import com.example.controller.RegisterController;
 
 import com.example.service.MapService;
-import com.example.controller.MapView;
 import com.example.model.Event;
 import com.example.service.EventService;
 import com.example.controller.CreateEventController;
