@@ -15,24 +15,34 @@ javafx-sqlite-app/
 │   │   └── java/
 │   │       └── com/
 │   │           └── example/
-│   │               ├── App.java                  # Main application class
-│   │               ├── DatabaseManager.java      # SQLite database operations
-│   │               ├── controller/               # UI controllers
-│   │               │   └── BaseController.java   # Base controller class
-│   │               ├── model/                    # Data models
-│   │               │   ├── User.java             # User model
-│   │               │   ├── Event.java            # Event model
-│   │               │   ├── Message.java          # Message model
-│   │               │   ├── Notification.java     # Notification model
-│   │               │   └── Review.java           # Review model
-│   │               ├── service/                  # Business logic services
-│   │               │   ├── UserService.java      # User auth & profile management
-│   │               │   ├── EventService.java     # Event management
-│   │               │   ├── MapService.java       # Map and geolocation
-│   │               │   ├── ChatService.java      # Messaging functionality
-│   │               │   └── ReviewService.java    # Reviews and ratings
-│   │               ├── utils/                    # Utility classes
-│   │               └── view/                     # FXML views
+│   │               ├── App.java
+│   │               ├── DatabaseManager.java
+│   │               ├── controller/
+│   │               │   └── BaseController.java
+│   │               │   └── CreateEventController.java
+│   │               │   └── LoginController.java
+│   │               │   └── MapView.java
+│   │               │   └── RegisterController.java
+│   │               ├── model/
+│   │               │   ├── User.java
+│   │               │   ├── Event.java
+│   │               │   ├── Message.java
+│   │               │   ├── Notification.java
+│   │               │   └── Review.java
+│   │               ├── service/
+│   │               │   ├── UserService.java
+│   │               │   ├── EventService.java
+│   │               │   ├── MapService.java
+│   │               │   ├── ChatService.java
+│   │               │   └── ReviewService.java
+│   │               └── resources/
+│   │                   ├── com/example
+│   │                   │       ├── resources/
+│   │                   │       │   ├── login.fxml
+│   │                   │       │   └── register.fxml
+│   │                   │       └── view/
+│   │                   │       │   └── CreateEventForm.fxml
+│   │                   └── main_map.html
 │   └── test/
 │       └── java/
 │           └── com/
@@ -66,17 +76,16 @@ javafx-sqlite-app/
 
 ## Technologies Used
 
-- **Frontend**: JavaFX, JFoenix, ControlsFX, SceneBuilder
-- **Backend**: Java 17+, Spring Core, Hibernate/JPA, JDBC
+- **Frontend**: JavaFX, JFoenix, ControlsFX, WebView
+- **Backend**: Java 17+, JDBC
 - **Database**: SQLite
-- **Communication**: WebSockets (Tyrus), Jackson/GSON
-- **Other**: Maven, JUnit
+- **Other**: Maven, FXML
 
 ## Implementation Notes
 
 This project is currently a template with the basic structure in place. The following areas are marked for implementation:
 
-1. **Authentication Module**: 
+1. **Authentication Module**:
    - Complete `UserService` with actual authentication logic
    - Implement login and registration screens
    - Add profile management
