@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.Insets?>
+<?import com.jfoenix.controls.*?>
+
+<VBox xmlns="http://javafx.com/javafx"
+      xmlns:fx="http://javafx.com/fxml"
+      prefWidth="400" prefHeight="500"
+      alignment="CENTER" spacing="15"
+      styleClass="register-form">
+
+    <padding>
+        <Insets top="25" right="25" bottom="25" left="25"/>
+    </padding>
+
+    <Label text="Create an Account" style="-fx-font-size: 24px; -fx-font-weight: bold;"/>
+
+    <!-- Error message display -->
+    <Label fx:id="errorLabel"
+           text="Error message"
+           visible="false"
+           style="-fx-text-fill: #e74c3c;"/>
+
+    <VBox spacing="20" alignment="CENTER" VBox.vgrow="ALWAYS">
+        <!-- Username field -->
+        <TextField fx:id="usernameField"
+                  promptText="Username"
+                  styleClass="form-field"/>
+
+        <!-- Email field -->
+        <TextField fx:id="emailField"
+                  promptText="Email Address"
+                  styleClass="form-field"/>
+
+        <!-- Full Name field -->
+        <TextField fx:id="fullNameField"
+                  promptText="Full Name"
+                  styleClass="form-field"/>
+
+        <!-- Password field -->
+        <PasswordField fx:id="passwordField"
+                      promptText="Password"
+                      styleClass="form-field"/>
+
+        <!-- Confirm Password field -->
+        <PasswordField fx:id="confirmPasswordField"
+                      promptText="Confirm Password"
+                      styleClass="form-field"/>
+
+        <!-- Terms and Conditions -->
+        <HBox alignment="CENTER_LEFT" spacing="10">
+            <CheckBox fx:id="termsCheckbox"/>
+            <Label text="I agree to the Terms and Conditions" wrapText="true"/>
+        </HBox>
+
+        <!-- Register button -->
+        <JFXButton fx:id="registerButton"
+                  text="Register"
+                  prefWidth="200"
+                  styleClass="register-button"/>
+
+        <!-- Back to login link -->
+        <HBox alignment="CENTER">
+            <Label text="Already have an account? "/>
+            <Hyperlink fx:id="loginLink" text="Log in"/>
+        </HBox>
+    </VBox>
+</VBox>

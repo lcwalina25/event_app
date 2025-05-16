@@ -1,23 +1,25 @@
 package com.example;
 
 import javafx.application.Application;
+import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.*;
 import javafx.scene.layout.*;
-import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 import javafx.scene.image.ImageView;
 import javafx.scene.image.Image;
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
 import javafx.stage.Modality;
 
 import com.jfoenix.controls.*;
 
 import org.controlsfx.control.Notifications;
+
+import com.example.controller.LoginController;
+import com.example.controller.RegisterController;
 
 import com.example.service.MapService;
 import com.example.controller.MapView;
@@ -33,30 +35,31 @@ import java.util.ArrayList;
 /**
  * Sports Events Organizer Application
  */
-public class App extends Application {
+public class App extends Application{
     // Database manager
     private DatabaseManager dbManager;
 
     // Event service
     private EventService eventService;
-    
+
     // UI components
     private BorderPane mainLayout;
     private WebView mapView;
     private ListView<String> eventsList;
     private StackPane contentArea;
 
+
     // Authentication state
     private boolean isLoggedIn = false;
     private int currentUserId = -1;
     private String currentUsername = "";
+
 
     // Field to store the list of events - added at the class level
     private List<Event> eventsData = new ArrayList<>();
 
     @Override
     public void start(Stage stage) {
-        // Initialize database manager
         dbManager = new DatabaseManager();
         eventService = new EventService();
         try {
@@ -71,6 +74,81 @@ public class App extends Application {
             return;
         }
 
+        // Show main application
+        showMainApp(stage);
+    }
+
+    /**
+     * Show the login screen (with registration navigation)
+     */
+    private void showLoginScreen(Stage stage) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/login.fxml"));
+            LoginController controller = new LoginController(
+                dbManager,
+                new LoginController.AuthenticationCallback() {
+                    @Override
+                    public void onLoginSuccess(com.example.model.User user) {
+                        isLoggedIn = true;
+                        currentUserId = user.getId();
+                        currentUsername = user.getUsername();
+                        // Start main app
+                        showMainApp(stage);
+                    }
+                    @Override
+                    public void onLoginFailure(String errorMessage) {
+                        // Optionally handle login failure
+                    }
+                },
+                () -> showRegisterScreen(stage)
+            );
+            loader.setController(controller);
+            Parent root = loader.load();
+            Scene scene = new Scene(root);
+            stage.setScene(scene);
+            stage.setTitle("Logowanie");
+            stage.show();
+        } catch (Exception e) {
+            showError("Błąd logowania", e.getMessage());
+        }
+    }
+
+    /**
+     * Show the registration screen
+     */
+    private void showRegisterScreen(Stage stage) {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/register.fxml"));
+            RegisterController controller = new RegisterController(
+                dbManager,
+                new RegisterController.RegistrationCallback() {
+                    @Override
+                    public void onRegistrationSuccess(com.example.model.User user) {
+                        // After registration, go back to login
+                        showLoginScreen(stage);
+                    }
+                    @Override
+                    public void onRegistrationFailure(String errorMessage) {
+                        // Optionally handle registration failure
+                    }
+                },
+                () -> showLoginScreen(stage)
+            );
+            loader.setController(controller);
+            Parent root = loader.load();
+            Scene scene = new Scene(root);
+            stage.setScene(scene);
+            stage.setTitle("Rejestracja");
+            stage.show();
+        } catch (Exception e) {
+            showError("Błąd rejestracji", e.getMessage());
+        }
+    }
+
+    /**
+     * Show the main application after login
+     */
+    private void showMainApp(Stage stage) {
         // Main application layout
         mainLayout = new BorderPane();
 
@@ -87,22 +165,6 @@ public class App extends Application {
     }
 
     /**
-     * Create the login and registration screen
-     */
-    private void showLoginScreen(Stage stage) {
-        // TODO: Implement login and registration UI
-        // This area will be implemented by Mateusz (Authentication module)
-
-        // Temporary login simulation for building the application
-        isLoggedIn = true;
-        currentUserId = 1;
-        currentUsername = "testuser";
-
-        // After successful login, show main application
-        start(stage);
-    }
-
-    /**
      * Create the top navigation bar
      */
     private void createTopNavigation() {
@@ -116,11 +178,20 @@ public class App extends Application {
         Button myEventsBtn = new JFXButton("My Events");
         Button calendarBtn = new JFXButton("Calendar");
 
+        // Add event handlers for buttons
+        createEventBtn.setOnAction(e -> showCreateEventForm());
+        myEventsBtn.setOnAction(e -> showMyEvents());
+        calendarBtn.setOnAction(e -> showCalendar());
+
         // Friends section
         MenuButton friendsMenu = new MenuButton("Friends");
         MenuItem inviteFriendItem = new MenuItem("Invite Friend");
         MenuItem friendsListItem = new MenuItem("Friends List");
         friendsMenu.getItems().addAll(inviteFriendItem, friendsListItem);
+
+        // Add event handlers for menu items
+        inviteFriendItem.setOnAction(e -> showFriendInvite());
+        friendsListItem.setOnAction(e -> showFriendsList());
 
         // Settings (user menu)
         MenuButton userMenu = new MenuButton(currentUsername);
@@ -129,19 +200,18 @@ public class App extends Application {
         MenuItem chatItem = new MenuItem("Chat");
         MenuItem invitationsItem = new MenuItem("Invitations");
         MenuItem logoutItem = new MenuItem("Logout");
-        userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(),
-                logoutItem);
+        userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(), logoutItem);
+
+        // Add event handlers for menu items
+        profileItem.setOnAction(e -> showProfileEditor());
+        notificationsItem.setOnAction(e -> showNotifications());
+        chatItem.setOnAction(e -> showChat());
+        logoutItem.setOnAction(e -> logout());
 
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         topNav.getChildren().addAll(createEventBtn, myEventsBtn, calendarBtn, spacer, friendsMenu, userMenu);
-
-        
-        // Connect Create Event button to showCreateEventForm
-        createEventBtn.setOnAction(e -> showCreateEventForm());
-        
-        // TODO: Implement event handlers for all navigation buttons
 
         mainLayout.setTop(topNav);
     }
@@ -153,10 +223,16 @@ public class App extends Application {
         contentArea = new StackPane();
         contentArea.setPadding(new Insets(10));
 
-        MapService mapService = new MapService();
-        
-        // Create the map view component
-        MapView mapView = new MapView(mapService);
+        // Map placeholder (will be replaced with GMapsFX)
+        mapView = new WebView();
+
+        // Sample HTML for map placeholder
+        mapView.getEngine().loadContent(
+            "<html><body style='margin:0;padding:0;background:#e0e0e0;'>" +
+            "<div style='display:flex;justify-content:center;align-items:center;height:100vh;'>" +
+            "<h2>Interactive Map Placeholder</h2>" +
+            "</div></body></html>"
+        );
 
         // Map filters
         HBox filterBar = createFilterBar();
@@ -206,20 +282,9 @@ public class App extends Application {
         // TODO: Implement filter functionality
         // This area will be implemented by Michał (Search and filter module)
 
-        // Connect filter button to event search
-        applyFiltersBtn.setOnAction(e -> {
-            Map<String, Object> filters = new HashMap<>();
-            if (sportFilter.getValue() != null) filters.put("sportType", sportFilter.getValue());
-            if (skillFilter.getValue() != null) filters.put("skillLevel", skillFilter.getValue());
-            filters.put("maxPrice", priceSlider.getValue());
-            if (datePicker.getValue() != null) filters.put("startDate", datePicker.getValue().atStartOfDay());
-            // For demo, endDate is not set
-            updateEventsList(filters);
-        });
-        
-        filterBar.getChildren().addAll(new Label("Filters:"), sportFilter, skillFilter, 
+        filterBar.getChildren().addAll(new Label("Filters:"), sportFilter, skillFilter,
                                       priceSlider, priceLabel, datePicker, applyFiltersBtn);
-        
+
         return filterBar;
     }
 
@@ -238,56 +303,22 @@ public class App extends Application {
         // Events list
         eventsList = new ListView<>();
         VBox.setVgrow(eventsList, Priority.ALWAYS);
-        
-        // Add click handling - move the map to the location of the selected event
-        eventsList.setOnMouseClicked(event -> {
-            int selectedIndex = eventsList.getSelectionModel().getSelectedIndex();
-            if (selectedIndex >= 0 && selectedIndex < eventsData.size()) {
-                Event selectedEvent = eventsData.get(selectedIndex);
-                if (selectedEvent != null) {
-                    double lat = selectedEvent.getLatitude();
-                    double lng = selectedEvent.getLongitude();
-                    System.out.println("Moving map to location: " + selectedEvent.getLocationName() + 
-                                      " [" + lat + ", " + lng + "]");
-                    
-                    // Move the map to the event location
-                    showEventOnMap(selectedEvent);
-                }
-            }
-        });
 
-        // Load events from database
-        updateEventsList(new HashMap<>());
+        // Placeholder data - will be populated from database
+        eventsList.getItems().addAll(
+            "Football - Central Park - 5pm",
+            "Tennis - Lincoln Courts - Tomorrow",
+            "Basketball - Community Center - 7pm",
+            "Running - River Trail - Saturday 9am"
+        );
+
+        // TODO: Implement proper event items with details, join buttons etc.
+        // This will be part of Michał's module for event listing and joining
 
         sidebar.getChildren().addAll(sidebarTitle, eventsList);
         mainLayout.setRight(sidebar);
     }
 
-    /**
-     * Update the events list in the sidebar using EventService
-     */
-    private void updateEventsList(Map<String, Object> filters) {
-        eventsList.getItems().clear();
-        eventsData.clear();  // Clear the previous list of events
-        
-        List<Event> events = eventService.searchEvents(filters);
-        if (events == null || events.isEmpty()) {
-            eventsList.getItems().add("No events found.");
-        } else {
-            for (Event event : events) {
-                // Add event to data list
-                eventsData.add(event);
-                
-                // Add event information to the UI list
-                String display = String.format("%s - %s - %s", 
-                                             event.getSportType(), 
-                                             event.getLocationName(), 
-                                             event.getEventDate());
-                eventsList.getItems().add(display);
-            }
-        }
-    }
-    
     /**
      * Show an event creation form
      */
@@ -389,39 +420,33 @@ public class App extends Application {
     }
 
     /**
-     * Shows the selected event on the map, centering the view on its location
+     * Update events list based on filters
      */
-    private void showEventOnMap(Event event) {
-        if (event == null) return;
-        
-        // Find MapView in component hierarchy
-        for (javafx.scene.Node node : contentArea.getChildren()) {
-            if (node instanceof VBox) {
-                VBox mapContainer = (VBox) node;
-                for (javafx.scene.Node child : mapContainer.getChildren()) {
-                    if (child instanceof MapView) {
-                        MapView mapViewComponent = (MapView) child;
-                        
-                        // Get event data
-                        double lat = event.getLatitude();
-                        double lng = event.getLongitude();
-                        double zoom = 15.0; // Appropriate zoom level to see the area
-                        String locationName = event.getLocationName();
-                        
-                        System.out.println("Moving to event location: " + locationName);
-                        System.out.println("Coordinates: " + lat + ", " + lng);
-                        
-                        // Prepare MapService with appropriate parameters
-                        MapService mapService = new MapService();
-                        
-                        // Display event location on the map
-                        mapViewComponent.setMapLocation(mapService, lat, lng, zoom, locationName);
-                        
-                        break;
-                    }
-                }
+    private void updateEventsList(Map<String, Object> filters) {
+        try {
+            // Get events from service based on filters
+            eventsData = eventService.getEvents(filters);
+
+            // Clear and update the list view
+            eventsList.getItems().clear();
+            for (Event event : eventsData) {
+                eventsList.getItems().add(event.getName() + " - " + event.getLocation() + " - " + event.getStartTime());
             }
+        } catch (Exception e) {
+            showError("Error loading events", e.getMessage());
         }
+    }
+
+    /**
+     * Logout the current user
+     */
+    private void logout() {
+        isLoggedIn = false;
+        currentUserId = -1;
+        currentUsername = "";
+
+        // Return to login screen
+        showLoginScreen((Stage) mainLayout.getScene().getWindow());
     }
 
     /**
