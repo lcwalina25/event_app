@@ -76,7 +76,7 @@ javafx-sqlite-app/
 
 ## Technologies Used
 
-- **Frontend**: JavaFX, JFoenix, ControlsFX, WebView
+- **Frontend**: JavaFX, JFoenix, WebView
 - **Backend**: Java 17+, JDBC
 - **Database**: SQLite
 - **Other**: Maven, FXML
