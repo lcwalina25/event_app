@@ -47,8 +47,8 @@ javafx-sqlite-app/
 │       └── java/
 │           └── com/
 │               └── example/
-│                   └── AppTest.java              # Unit tests
-└── pom.xml                                       # Maven configuration
+│                   └── AppTest.java
+└── pom.xml                                       
 ```
 
 ## Modules and Responsibilities
