@@ -121,6 +121,7 @@ public class App extends Application
         MenuItem profileItem = new MenuItem("Edit Profile");
         MenuItem notificationsItem = new MenuItem("Notifications");
         MenuItem chatItem = new MenuItem("Chat");
+        chatItem.setOnAction(e -> showChat());
         MenuItem invitationsItem = new MenuItem("Invitations");
         MenuItem logoutItem = new MenuItem("Logout");
         userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(), logoutItem);
@@ -358,9 +359,66 @@ public class App extends Application
      * Show chat interface
      */
     private void showChat() {
-        // TODO: Implement chat UI
-        // This will be part of Łukasz's module for chat
+    VBox chatPane = new VBox(20);
+    chatPane.setPadding(new Insets(30));
+    chatPane.setAlignment(Pos.TOP_CENTER);
+
+    Label title = new Label("Chat");
+    title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+    // 🔹 Sekcja: Ostatnie rozmowy
+    Label recentLabel = new Label("Recent Conversations:");
+    ListView<HBox> recentList = new ListView<>();
+
+    // TODO: Pobierz faktycznych użytkowników z chatService
+    // List<User> recent = chatService.getRecentConversations(currentUserId);
+    String[] recentUsernames = {"marta_pro", "ziutek", "arek12"};
+
+    for (String name : recentUsernames) {
+        Label nameLabel = new Label(name);
+        Button openBtn = new JFXButton("Open");
+        openBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
+        openBtn.setOnAction(e -> {
+            // TODO: Otwórz widok rozmowy z tym userem
+            System.out.println("Otwieranie chatu z: " + name);
+        });
+
+        HBox row = new HBox(10, nameLabel, openBtn);
+        row.setAlignment(Pos.CENTER_LEFT);
+        recentList.getItems().add(row);
     }
+
+    // 🔹 Sekcja: Nowa rozmowa
+    Label newChatLabel = new Label("Start New Chat");
+    TextField userInput = new TextField();
+    userInput.setPromptText("Enter username");
+
+    Button startChatBtn = new JFXButton("Start Chat");
+    startChatBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
+    Label feedback = new Label();
+    feedback.setTextFill(Color.DARKGREEN);
+
+    startChatBtn.setOnAction(e -> {
+        String username = userInput.getText().trim();
+        if (username.isEmpty()) {
+            feedback.setText("Please enter a username.");
+        } else {
+            // TODO: Sprawdź czy użytkownik istnieje, zacznij rozmowę
+            feedback.setText("New chat with: " + username);
+            System.out.println("Rozpocznij czat z: " + username);
+        }
+    });
+
+    VBox newChatBox = new VBox(10, newChatLabel, userInput, startChatBtn, feedback);
+    newChatBox.setAlignment(Pos.CENTER);
+
+    // Dodaj wszystko do layoutu
+    chatPane.getChildren().addAll(title, recentLabel, recentList, newChatBox);
+
+    contentArea.getChildren().clear();
+    contentArea.getChildren().add(chatPane);
+}
+
 
     /**
      * Show notifications panel
