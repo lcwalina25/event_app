@@ -8,7 +8,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-
 /**
  * Manages database operations for sports events application
  */
@@ -193,6 +192,14 @@ public class DatabaseManager {
      * Returns the JDBC connection
      */
     public Connection getConnection() {
+        try {
+            if (connection == null || connection.isClosed()) {
+                connection = DriverManager.getConnection(DB_URL);
+                System.out.println("Database connection re-established");
+            }
+        } catch (SQLException e) {
+            System.err.println("Error re-establishing database connection: " + e.getMessage());
+        }
         return connection;
     }
 
@@ -209,5 +216,4 @@ public class DatabaseManager {
             }
         }
     }
-
 }
