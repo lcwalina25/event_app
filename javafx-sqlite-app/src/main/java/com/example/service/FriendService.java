@@ -253,23 +253,111 @@ public class FriendService {
      * Returns a list of pending friend requests received by the user.
      */
     public List<User> getPendingRequests(int userId) {
-        // TODO: Implement fetching incoming friend requests
-        return null;
+        List<User> pending = new ArrayList<>();
+
+        String sql = """
+            SELECT u.* FROM users u
+            JOIN friends f ON f.user_id = u.id
+            WHERE f.friend_id = ? AND f.status = 'pending'
+            """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql)
+        ) {
+            stmt.setInt(1, userId);
+
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                user.setFullName(rs.getString("full_name"));
+                user.setProfilePicture(rs.getString("profile_picture"));
+                user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+
+                pending.add(user);
+            }
+
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error fetching pending friend requests: " + e.getMessage());
+        }
+
+        return pending;
     }
+
 
     /**
      * Returns a list of friend requests sent by the user that are still pending.
      */
     public List<User> getSentRequests(int userId) {
-        // TODO: Implement fetching sent friend requests
-        return null;
+        List<User> sent = new ArrayList<>();
+
+        String sql = """
+            SELECT u.* FROM users u
+            JOIN friends f ON f.friend_id = u.id
+            WHERE f.user_id = ? AND f.status = 'pending'
+            """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql)
+        ) {
+            stmt.setInt(1, userId);
+
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                user.setFullName(rs.getString("full_name"));
+                user.setProfilePicture(rs.getString("profile_picture"));
+                user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+
+                sent.add(user);
+            }
+
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error fetching sent friend requests: " + e.getMessage());
+        }
+
+        return sent;
     }
+
 
     /**
      * Checks if two users are friends.
      */
     public boolean areFriends(int userId1, int userId2) {
-        // TODO: Implement friendship check
-        return false;
+        String sql = """
+            SELECT 1 FROM friends
+            WHERE ((user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?))
+            AND status = 'accepted'
+            LIMIT 1
+            """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql)
+        ) {
+            stmt.setInt(1, userId1);
+            stmt.setInt(2, userId2);
+            stmt.setInt(3, userId2);
+            stmt.setInt(4, userId1);
+
+            ResultSet rs = stmt.executeQuery();
+            boolean result = rs.next();
+            rs.close();
+            return result;
+
+        } catch (Exception e) {
+            System.err.println("Error checking friendship: " + e.getMessage());
+            return false;
+        }
     }
+
 }
