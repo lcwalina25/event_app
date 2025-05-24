@@ -262,7 +262,7 @@ public class App extends Application {
         // Sport discipline filter
         ComboBox<String> sportFilter = new ComboBox<>();
         sportFilter.setPromptText("Sport Type");
-        sportFilter.getItems().addAll("Football", "Basketball", "Tennis", "Running", "Cycling", "Swimming");
+        sportFilter.getItems().addAll(com.example.util.SportTypeUtil.getSportTypes());
 
         // Skill level filter
         ComboBox<String> skillFilter = new ComboBox<>();

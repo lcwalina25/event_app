@@ -82,10 +82,7 @@ public class CreateEventController extends BaseController {
         errorLabel.setVisible(false);
 
         // Setup sport types
-        sportTypeComboBox.getItems().addAll(
-            "Football", "Basketball", "Tennis", "Running",
-            "Cycling", "Swimming", "Volleyball", "Yoga", "Other"
-        );
+        sportTypeComboBox.getItems().addAll(com.example.util.SportTypeUtil.getSportTypes());
 
         // Setup skill levels
         skillLevelComboBox.getItems().addAll(
