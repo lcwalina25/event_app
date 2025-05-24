@@ -1,5 +1,8 @@
 package com.example.service;
 
+import java.sql.Connection;
+import java.sql.PreparedStatement;
+import java.sql.ResultSet;
 import java.util.List;
 
 import com.example.DatabaseManager;
@@ -25,25 +28,150 @@ public class FriendService {
      * Sends a friend request from one user to another.
      */
     public boolean sendFriendRequest(int fromUserId, int toUserId) {
-        // TODO: Implement sending friend request logic
-        return false;
+        if (fromUserId == toUserId) {
+            System.out.println("Cannot send friend request to yourself.");
+            return false;
+        }
+
+        String checkSql = """
+            SELECT status FROM friends
+            WHERE (user_id = ? AND friend_id = ?)
+            OR (user_id = ? AND friend_id = ?)
+        """;
+
+        String insertSql = """
+            INSERT INTO friends (user_id, friend_id, status)
+            VALUES (?, ?, 'pending')
+        """;
+
+        String acceptReverseSql = """
+            UPDATE friends SET status = 'accepted'
+            WHERE user_id = ? AND friend_id = ? AND status = 'pending'
+        """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement checkStmt = conn.prepareStatement(checkSql)
+        ) {
+            checkStmt.setInt(1, fromUserId);
+            checkStmt.setInt(2, toUserId);
+            checkStmt.setInt(3, toUserId);
+            checkStmt.setInt(4, fromUserId);
+
+            ResultSet rs = checkStmt.executeQuery();
+            while (rs.next()) {
+                String status = rs.getString("status");
+                if (status.equals("accepted") || status.equals("pending")) {
+                    System.out.println("Friend request already exists or you're already friends.");
+                    return false;
+                }
+            }
+
+            // Czy użytkownik B już zaprosił użytkownika A?
+            try (
+                PreparedStatement acceptStmt = conn.prepareStatement(acceptReverseSql)
+            ) {
+                acceptStmt.setInt(1, toUserId);
+                acceptStmt.setInt(2, fromUserId);
+                int updated = acceptStmt.executeUpdate();
+                if (updated > 0) {
+                    System.out.println("Reverse pending request found — accepted automatically.");
+                    return true;
+                }
+            }
+
+            // Wstaw nowe zaproszenie
+            try (
+                PreparedStatement insertStmt = conn.prepareStatement(insertSql)
+            ) {
+                insertStmt.setInt(1, fromUserId);
+                insertStmt.setInt(2, toUserId);
+                insertStmt.executeUpdate();
+                return true;
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error sending friend request: " + e.getMessage());
+            return false;
+        }
     }
+
 
     /**
      * Accepts a friend request.
      */
     public boolean acceptFriendRequest(int userId, int requesterId) {
-        // TODO: Implement accepting friend request logic
-        return false;
+        String updateSql = """
+            UPDATE friends
+            SET status = 'accepted'
+            WHERE user_id = ? AND friend_id = ? AND status = 'pending'
+        """;
+
+        String insertReverseSql = """
+            INSERT OR IGNORE INTO friends (user_id, friend_id, status)
+            VALUES (?, ?, 'accepted')
+        """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement updateStmt = conn.prepareStatement(updateSql)
+        ) {
+            updateStmt.setInt(1, requesterId);
+            updateStmt.setInt(2, userId);
+
+            int updated = updateStmt.executeUpdate();
+            if (updated == 0) {
+                System.out.println("No pending request to accept.");
+                return false;
+            }
+
+            // Dodaj relację w drugą stronę (jeśli nie istnieje)
+            try (PreparedStatement insertStmt = conn.prepareStatement(insertReverseSql)) {
+                insertStmt.setInt(1, userId);
+                insertStmt.setInt(2, requesterId);
+                insertStmt.executeUpdate();
+            }
+
+            return true;
+
+        } catch (Exception e) {
+            System.err.println("Error accepting friend request: " + e.getMessage());
+            return false;
+        }
     }
+
 
     /**
      * Rejects a friend request.
      */
     public boolean rejectFriendRequest(int userId, int requesterId) {
-        // TODO: Implement rejecting friend request logic
-        return false;
+        String deleteSql = """
+            DELETE FROM friends
+            WHERE user_id = ? AND friend_id = ? AND status = 'pending'
+        """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(deleteSql)
+        ) {
+            stmt.setInt(1, requesterId);
+            stmt.setInt(2, userId);
+
+            int deleted = stmt.executeUpdate();
+            if (deleted > 0) {
+                System.out.println("Friend request rejected.");
+                return true;
+            } else {
+                System.out.println("No pending request to reject.");
+                return false;
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error rejecting friend request: " + e.getMessage());
+            return false;
+        }
     }
+
 
     /**
      * Removes a friend connection.
