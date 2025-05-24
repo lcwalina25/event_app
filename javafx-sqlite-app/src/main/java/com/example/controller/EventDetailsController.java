@@ -5,6 +5,7 @@ import com.example.model.User;
 import com.example.service.EventService;
 import com.example.service.UserService;
 import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
@@ -44,6 +45,9 @@ public class EventDetailsController {
     
     @FXML
     private Button leaveButton;
+    
+    @FXML
+    private Button deleteButton;
     
     private Event event;
     private EventService eventService;
@@ -158,19 +162,23 @@ public class EventDetailsController {
             participantStatusLabel.setText("You are the creator of this event");
             joinButton.setVisible(false);
             leaveButton.setVisible(false);
+            deleteButton.setVisible(true);
         } else if (isParticipant) {
             participantStatusLabel.setText("You are participating in this event");
             joinButton.setVisible(false);
             leaveButton.setVisible(true);
+            deleteButton.setVisible(false);
         } else {
             if (event.hasSpace()) {
                 participantStatusLabel.setText("Would you like to join this event?");
                 joinButton.setVisible(true);
                 leaveButton.setVisible(false);
+                deleteButton.setVisible(false);
             } else {
                 participantStatusLabel.setText("This event is full");
                 joinButton.setVisible(false);
                 leaveButton.setVisible(false);
+                deleteButton.setVisible(false);
             }
         }
     }
@@ -200,6 +208,34 @@ public class EventDetailsController {
     }
     
     @FXML
+    private void deleteEvent() {
+        if (eventService != null && event != null) {
+            // Show confirmation dialog
+            Alert alert = new Alert(Alert.AlertType.CONFIRMATION);
+            alert.setTitle("Delete Event");
+            alert.setHeaderText("Are you sure?");
+            alert.setContentText("This will permanently delete the event and cannot be undone.");
+            
+            alert.showAndWait().ifPresent(response -> {
+                if (response == javafx.scene.control.ButtonType.OK) {
+                    boolean success = eventService.deleteEvent(event.getId(), currentUserId);
+                    if (success) {
+                        // Close the dialog after successful deletion
+                        closeDialog();
+                    } else {
+                        // Show error if deletion failed
+                        Alert errorAlert = new Alert(Alert.AlertType.ERROR);
+                        errorAlert.setTitle("Error");
+                        errorAlert.setHeaderText(null);
+                        errorAlert.setContentText("Could not delete event. Please try again.");
+                        errorAlert.showAndWait();
+                    }
+                }
+            });
+        }
+    }
+    
+    @FXML
     private void closeDialog() {
         Stage stage = (Stage) eventNameLabel.getScene().getWindow();
         stage.close();
@@ -210,5 +246,6 @@ public class EventDetailsController {
         // Make sure buttons are initially hidden until we know the participation status
         joinButton.setVisible(false);
         leaveButton.setVisible(false);
+        deleteButton.setVisible(false);
     }
 }

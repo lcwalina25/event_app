@@ -471,6 +471,13 @@ public class App extends Application {
                     Event selectedEvent = createdListView.getSelectionModel().getSelectedItem();
                     if (selectedEvent != null) {
                         showEventDetails(selectedEvent);
+                        
+                        // Refresh the lists after returning from event details
+                        createdListView.getItems().clear();
+                        createdListView.getItems().addAll(eventService.getEventsByCreator(currentUserId));
+                        
+                        participatingListView.getItems().clear();
+                        participatingListView.getItems().addAll(eventService.getEventsByParticipant(currentUserId));
                     }
                 }
             });
@@ -480,6 +487,13 @@ public class App extends Application {
                     Event selectedEvent = participatingListView.getSelectionModel().getSelectedItem();
                     if (selectedEvent != null) {
                         showEventDetails(selectedEvent);
+                        
+                        // Refresh the lists after returning from event details
+                        createdListView.getItems().clear();
+                        createdListView.getItems().addAll(eventService.getEventsByCreator(currentUserId));
+                        
+                        participatingListView.getItems().clear();
+                        participatingListView.getItems().addAll(eventService.getEventsByParticipant(currentUserId));
                     }
                 }
             });
