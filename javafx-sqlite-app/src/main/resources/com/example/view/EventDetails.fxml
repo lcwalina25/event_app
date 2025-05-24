@@ -36,7 +36,7 @@
     <Label fx:id="participantStatusLabel" text="" />
     
     <HBox alignment="CENTER_RIGHT" spacing="10">
-        <Button fx:id="joinButton" text="Join Event" onAction="#joinEvent" style="-fx-background-color: #2196F3; -fx-text-fill: white;" />
+        <Button fx:id="joinButton" text="Join Event" onAction="#joinEvent" style="-fx-background-color: #2196F3; -fx-text-fill: white;" visible="false" />
         <Button fx:id="leaveButton" text="Leave Event" onAction="#leaveEvent" style="-fx-background-color: #FF5722; -fx-text-fill: white;" visible="false" />
         <Button text="Close" onAction="#closeDialog" style="-fx-background-color: #e0e0e0;" />
     </HBox>

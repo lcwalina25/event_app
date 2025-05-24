@@ -45,15 +45,24 @@ public class EventDetailsController {
     
     public void setEvent(Event event) {
         this.event = event;
-        updateUI();
+        updateUIIfReady();
     }
     
     public void setEventService(EventService eventService) {
         this.eventService = eventService;
+        updateUIIfReady();
     }
     
     public void setCurrentUserId(int currentUserId) {
         this.currentUserId = currentUserId;
+        updateUIIfReady();
+    }
+    
+    private void updateUIIfReady() {
+        // Only update UI if we have all the necessary data
+        if (event != null && eventService != null && currentUserId > 0) {
+            updateUI();
+        }
     }
     
     private void updateUI() {
@@ -144,5 +153,12 @@ public class EventDetailsController {
     private void closeDialog() {
         Stage stage = (Stage) eventNameLabel.getScene().getWindow();
         stage.close();
+    }
+    
+    @FXML
+    private void initialize() {
+        // Make sure buttons are initially hidden until we know the participation status
+        joinButton.setVisible(false);
+        leaveButton.setVisible(false);
     }
 }

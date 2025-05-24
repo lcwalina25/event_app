@@ -535,9 +535,10 @@ public class App extends Application {
             Parent root = loader.load();
             
             EventDetailsController controller = loader.getController();
-            controller.setEvent(event);
+            // Set all necessary data before updating UI
             controller.setEventService(eventService);
             controller.setCurrentUserId(currentUserId);
+            controller.setEvent(event);  // This should trigger UI update
             
             Stage dialog = new Stage();
             dialog.setTitle("Event Details");
