@@ -18,6 +18,7 @@ import com.jfoenix.controls.*;
 
 import com.example.controller.LoginController;
 import com.example.controller.RegisterController;
+import com.example.controller.EventDetailsController;
 
 import com.example.service.MapService;
 import com.example.model.Event;
@@ -353,6 +354,9 @@ public class App extends Application {
                                 selectedEvent.getLatitude(),
                                 selectedEvent.getLongitude(),
                                 MapService.DEFAULT_ZOOM_LEVEL));
+                
+                // Show event details dialog
+                showEventDetails(selectedEvent);
             }
         });
 
@@ -512,6 +516,21 @@ public class App extends Application {
         alert.setContentText(message);
         alert.showAndWait();
     }
+    
+    /**
+     * Show event details in a modal dialog
+     * 
+     * @param event The event to display details for
+     */
+    private void showEventDetails(Event event) {
+        try {
+            // Fall back to the simplified view which doesn't rely on FXML
+            showSimplifiedEventDetails(event);
+        } catch (Exception e) {
+            showError("Error", "Could not open event details: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
 
     @Override
     public void stop() {
@@ -519,6 +538,58 @@ public class App extends Application {
         if (dbManager != null) {
             dbManager.closeConnection();
         }
+    }
+
+    /**
+     * Shows a simplified event details view when the FXML file cannot be loaded
+     * 
+     * @param event The event to display
+     */
+    private void showSimplifiedEventDetails(Event event) {
+        // Create a simple VBox with labels for event details
+        VBox content = new VBox(10);
+        content.setPadding(new Insets(20));
+        content.setStyle("-fx-background-color: white;");
+        
+        Label titleLabel = new Label(event.getTitle());
+        titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+        
+        Label dateLabel = new Label("Date: " + (event.getEventDate() != null ? 
+            event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : 
+            "Not specified"));
+            
+        Label locationLabel = new Label("Location: " + event.getLocationName());
+        Label descLabel = new Label(event.getDescription());
+        descLabel.setWrapText(true);
+        
+        Button closeButton = new Button("Close");
+        closeButton.setStyle("-fx-background-color: #e0e0e0;");
+        
+        HBox buttonBar = new HBox(10);
+        buttonBar.setAlignment(Pos.CENTER_RIGHT);
+        buttonBar.getChildren().add(closeButton);
+        
+        content.getChildren().addAll(
+            titleLabel,
+            new Separator(),
+            dateLabel, 
+            locationLabel,
+            new Label("Description:"),
+            descLabel,
+            new Separator(),
+            buttonBar
+        );
+        
+        Scene scene = new Scene(content, 400, 350);
+        Stage dialog = new Stage();
+        dialog.setTitle("Event Details");
+        dialog.initModality(Modality.APPLICATION_MODAL);
+        dialog.initOwner(mainLayout.getScene().getWindow());
+        dialog.setScene(scene);
+        
+        closeButton.setOnAction(e -> dialog.close());
+        
+        dialog.showAndWait();
     }
 
     public static void main(String[] args) {
