@@ -3,6 +3,7 @@ package com.example.service;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
+import java.util.ArrayList;
 import java.util.List;
 
 import com.example.DatabaseManager;
@@ -212,9 +213,41 @@ public class FriendService {
      * Returns a list of accepted friends for a user.
      */
     public List<User> getFriends(int userId) {
-        // TODO: Implement fetching friends list
-        return null;
+        List<User> friends = new ArrayList<>();
+
+        String sql = """
+            SELECT u.* FROM users u
+            JOIN friends f ON f.friend_id = u.id
+            WHERE f.user_id = ? AND f.status = 'accepted'
+            """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql)
+        ) {
+            stmt.setInt(1, userId);
+
+            ResultSet rs = stmt.executeQuery();
+            while (rs.next()) {
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                user.setFullName(rs.getString("full_name"));
+                user.setProfilePicture(rs.getString("profile_picture"));
+                user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+
+                friends.add(user);
+            }
+
+            rs.close();
+        } catch (Exception e) {
+            System.err.println("Error fetching friends list: " + e.getMessage());
+        }
+
+        return friends;
     }
+
 
     /**
      * Returns a list of pending friend requests received by the user.
