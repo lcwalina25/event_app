@@ -7,6 +7,7 @@ import java.util.Map;
 
 import com.example.controller.ChatController;
 import com.example.controller.CreateEventController;
+import com.example.controller.EventDetailsController;
 import com.example.controller.FriendController;
 import com.example.controller.LoginController;
 import com.example.controller.RegisterController;
@@ -30,11 +31,15 @@ import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.HBox;
@@ -44,26 +49,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
-import javafx.stage.Stage;
 import javafx.stage.Modality;
-import com.jfoenix.controls.*;
-
-
-import com.example.controller.LoginController;
-import com.example.controller.RegisterController;
-import com.example.controller.EventDetailsController;
-
-import com.example.service.MapService;
-import com.example.model.Event;
-import com.example.model.User;
-import com.example.service.EventService;
-import com.example.service.UserService;
-import com.example.controller.CreateEventController;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.ArrayList;
+import javafx.stage.Stage;
 
 /**
  * Sports Events Organizer Application
@@ -89,7 +76,6 @@ public class App extends Application {
 
     // Chat and friend services
     private ChatService chatService;
-    private UserService userService;
     private FriendService friendService;
     private FriendController friendController;
     private ChatController chatController;
@@ -1030,7 +1016,7 @@ public class App extends Application {
     /**
      * Custom ListCell for displaying event information in a ListView
      */
-    private class EventListCell extends ListCell<Event> {
+    private static class EventListCell extends ListCell<Event> {
         @Override
         protected void updateItem(Event event, boolean empty) {
             super.updateItem(event, empty);
