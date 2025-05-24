@@ -1,5 +1,12 @@
 package com.example;
 
+import java.util.List;
+
+import com.example.controller.FriendController;
+import com.example.model.User;
+import com.example.service.ChatService;
+import com.example.service.FriendService;
+import com.example.service.UserService;
 import com.jfoenix.controls.JFXButton;
 
 import javafx.application.Application;
@@ -27,6 +34,7 @@ import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
 
+
 /**
  * Sports Events Organizer Application
  */
@@ -41,6 +49,14 @@ public class App extends Application
     private ListView<String> eventsList;
     private StackPane contentArea;
 
+
+    private ChatService chatService;
+    private UserService userService;
+    private FriendService friendService;
+    private FriendController friendController;
+
+
+
     // Authentication state
     private boolean isLoggedIn = false;
     private int currentUserId = -1;
@@ -48,7 +64,6 @@ public class App extends Application
 
     @Override
     public void start(Stage stage) {
-        // Initialize database manager
         dbManager = new DatabaseManager();
         try {
             dbManager.createTables();
@@ -56,26 +71,24 @@ public class App extends Application
             showError("Database initialization error", e.getMessage());
         }
 
-        // If not logged in, show login screen first
         if (!isLoggedIn) {
             showLoginScreen(stage);
             return;
         }
 
-        // Main application layout
-        mainLayout = new BorderPane();
+        initializeServices();
 
-        // Create components
+        mainLayout = new BorderPane();
         createTopNavigation();
         createMapView();
         createRightSidebar();
 
-        // Scene setup
         Scene scene = new Scene(mainLayout, 1200, 800);
         stage.setTitle("Sports Events Organizer");
         stage.setScene(scene);
         stage.show();
     }
+
 
     /**
      * Create the login and registration screen
@@ -113,6 +126,7 @@ public class App extends Application
         MenuItem friendsListItem = new MenuItem("Friends List");
         friendsListItem.setOnAction(e -> showFriendsList()); // (zrób analogicznie później)
 
+
         MenuButton friendsMenu = new MenuButton("Friends");
         friendsMenu.getItems().addAll(inviteFriendItem, friendsListItem);
 
@@ -123,6 +137,7 @@ public class App extends Application
         MenuItem chatItem = new MenuItem("Chat");
         chatItem.setOnAction(e -> showChat());
         MenuItem invitationsItem = new MenuItem("Invitations");
+        invitationsItem.setOnAction(e -> showPendingRequests());
         MenuItem logoutItem = new MenuItem("Logout");
         userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(), logoutItem);
 
@@ -275,149 +290,192 @@ public class App extends Application
      * Show friend invitations interface
      */
     private void showFriendInvite() {
-    VBox invitePane = new VBox(15);
-    invitePane.setPadding(new Insets(30));
-    invitePane.setAlignment(Pos.TOP_CENTER);
+        VBox invitePane = new VBox(15);
+        invitePane.setPadding(new Insets(30));
+        invitePane.setAlignment(Pos.TOP_CENTER);
 
-    Label title = new Label("Invite a Friend");
-    title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        Label title = new Label("Invite a Friend");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
 
-    TextField friendInput = new TextField();
-    friendInput.setPromptText("Enter username or email");
+        TextField usernameField = new TextField();
+        usernameField.setPromptText("Enter friend's username");
 
-    Button sendInviteBtn = new JFXButton("Send Invitation");
-    sendInviteBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
+        Label feedback = new Label();
+        feedback.setTextFill(Color.DARKGREEN);
 
-    Label feedbackLabel = new Label();
-    feedbackLabel.setTextFill(Color.DARKGREEN);
+        Button sendBtn = new JFXButton("Send Invitation");
+        sendBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
 
-    sendInviteBtn.setOnAction(e -> {
-        String friend = friendInput.getText().trim();
-        if (friend.isEmpty()) {
-            feedbackLabel.setText("Please enter a username or email.");
-        } else {
-            // TODO: Add real invitation logic (call to service)
-            feedbackLabel.setText("Invitation sent to: " + friend);
-            friendInput.clear();
-        }
-    });
+        sendBtn.setOnAction(e -> {
+            String username = usernameField.getText().trim();
 
-    invitePane.getChildren().addAll(title, friendInput, sendInviteBtn, feedbackLabel);
+            if (username.isEmpty()) {
+                feedback.setText("Please enter a username.");
+                return;
+            }
 
-    contentArea.getChildren().clear();
-    contentArea.getChildren().add(invitePane);
-}
+            try {
+                // Tu robimy look-up usera po loginie
+                // UserService userService = new UserService(); // zakładam że masz go dostępnego
+                User target = userService.getUserByUsername(username);
+
+                if (target == null) {
+                    feedback.setText("User not found.");
+                    feedback.setTextFill(Color.RED);
+                } else if (target.getId() == currentUserId) {
+                    feedback.setText("You cannot invite yourself.");
+                    feedback.setTextFill(Color.RED);
+                } else {
+                    boolean sent = friendController.sendFriendRequest(currentUserId, target.getId());
+
+
+                    if (sent) {
+                        feedback.setText("Invitation sent to " + username + "!");
+                        feedback.setTextFill(Color.DARKGREEN);
+                        usernameField.clear();
+                    } else {
+                        feedback.setText("You already invited this user or you're already friends.");
+                        feedback.setTextFill(Color.RED);
+                    }
+                }
+            } catch (Exception ex) {
+                feedback.setText("Error: " + ex.getMessage());
+                feedback.setTextFill(Color.RED);
+            }
+        });
+
+        invitePane.getChildren().addAll(title, usernameField, sendBtn, feedback);
+
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(invitePane);
+    }
+
 
 
     /**
      * Show friends list
      */
     private void showFriendsList() {
-    VBox friendsPane = new VBox(15);
-    friendsPane.setPadding(new Insets(30));
-    friendsPane.setAlignment(Pos.TOP_CENTER);
+        VBox friendsPane = new VBox(15);
+        friendsPane.setPadding(new Insets(30));
+        friendsPane.setAlignment(Pos.TOP_CENTER);
 
-    Label title = new Label("Your Friends");
-    title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        Label title = new Label("Your Friends");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
 
-    ListView<HBox> friendsList = new ListView<>();
+        VBox friendsListContainer = new VBox(10);
+        friendsListContainer.setPrefWidth(400);
 
-    // Sample placeholder data — zastąpisz prawdziwymi danymi z bazy
-    String[] sampleFriends = {"kuba99", "marta_pro", "ziutek", "basia321"};
+        // Załaduj dane z kontrolera
+        friendController.loadFriendsList(friendsListContainer, currentUserId);
 
-    for (String friendName : sampleFriends) {
-        Label nameLabel = new Label(friendName);
-        Button messageBtn = new JFXButton("Message");
-        Button removeBtn = new JFXButton("Remove");
 
-        messageBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
-        removeBtn.setStyle("-fx-background-color: #f44336; -fx-text-fill: white;");
-
-        messageBtn.setOnAction(e -> {
-            // TODO: Open chat with this friend
-            System.out.println("Chat with " + friendName);
-        });
-
-        removeBtn.setOnAction(e -> {
-            // TODO: Remove friend logic
-            System.out.println("Removed " + friendName);
-        });
-
-        HBox row = new HBox(10, nameLabel, messageBtn, removeBtn);
-        row.setAlignment(Pos.CENTER_LEFT);
-        friendsList.getItems().add(row);
+        friendsPane.getChildren().addAll(title, friendsListContainer);
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(friendsPane);
     }
 
-    friendsPane.getChildren().addAll(title, friendsList);
-
-    contentArea.getChildren().clear();
-    contentArea.getChildren().add(friendsPane);
-}
 
 
     /**
      * Show chat interface
      */
     private void showChat() {
-    VBox chatPane = new VBox(20);
-    chatPane.setPadding(new Insets(30));
-    chatPane.setAlignment(Pos.TOP_CENTER);
+        VBox chatPane = new VBox(20);
+        chatPane.setPadding(new Insets(30));
+        chatPane.setAlignment(Pos.TOP_CENTER);
 
-    Label title = new Label("Chat");
-    title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+        Label title = new Label("Chat");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
 
-    // 🔹 Sekcja: Ostatnie rozmowy
-    Label recentLabel = new Label("Recent Conversations:");
-    ListView<HBox> recentList = new ListView<>();
+        // 🔹 Sekcja: Ostatnie rozmowy
+        Label recentLabel = new Label("Recent Conversations:");
+        ListView<HBox> recentList = new ListView<>();
 
-    // TODO: Pobierz faktycznych użytkowników z chatService
-    // List<User> recent = chatService.getRecentConversations(currentUserId);
-    String[] recentUsernames = {"marta_pro", "ziutek", "arek12"};
+        List<User> recent = chatService.getRecentConversations(currentUserId); // pobierz faktyczne dane
 
-    for (String name : recentUsernames) {
-        Label nameLabel = new Label(name);
-        Button openBtn = new JFXButton("Open");
-        openBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
-        openBtn.setOnAction(e -> {
-            // TODO: Otwórz widok rozmowy z tym userem
-            System.out.println("Otwieranie chatu z: " + name);
+        for (User user : recent) {
+            Label nameLabel = new Label(user.getUsername());
+            Button openBtn = new JFXButton("Open");
+            openBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
+            openBtn.setOnAction(e -> {
+                // TODO: Pokaż okno rozmowy z tym użytkownikiem
+                System.out.println("Otwieranie chatu z: " + user.getUsername());
+            });
+
+            HBox row = new HBox(10, nameLabel, openBtn);
+            row.setAlignment(Pos.CENTER_LEFT);
+            recentList.getItems().add(row);
+        }
+
+        // 🔹 Sekcja: Nowa rozmowa
+        Label newChatLabel = new Label("Start New Chat");
+        TextField userInput = new TextField();
+        userInput.setPromptText("Enter username");
+
+        Button startChatBtn = new JFXButton("Start Chat");
+        startChatBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
+        Label feedback = new Label();
+        feedback.setTextFill(Color.DARKGREEN);
+
+        startChatBtn.setOnAction(e -> {
+            String username = userInput.getText().trim();
+            if (username.isEmpty()) {
+                feedback.setText("Please enter a username.");
+                feedback.setTextFill(Color.RED);
+                return;
+            }
+
+            try {
+                // UserService userService = new UserService(); // zakładamy że istnieje
+                User target = userService.getUserByUsername(username);
+
+                if (target == null) {
+                    feedback.setText("User not found.");
+                    feedback.setTextFill(Color.RED);
+                } else if (target.getId() == currentUserId) {
+                    feedback.setText("You can't message yourself.");
+                    feedback.setTextFill(Color.RED);
+                } else {
+                    // TODO: pokaż/rozpocznij rozmowę z tym userem
+                    System.out.println("Rozpocznij czat z: " + target.getUsername());
+                    feedback.setText("Chat opened with: " + target.getUsername());
+                    feedback.setTextFill(Color.DARKGREEN);
+                    userInput.clear();
+                }
+            } catch (Exception ex) {
+                feedback.setText("Error: " + ex.getMessage());
+                feedback.setTextFill(Color.RED);
+            }
         });
 
-        HBox row = new HBox(10, nameLabel, openBtn);
-        row.setAlignment(Pos.CENTER_LEFT);
-        recentList.getItems().add(row);
+        VBox newChatBox = new VBox(10, newChatLabel, userInput, startChatBtn, feedback);
+        newChatBox.setAlignment(Pos.CENTER);
+
+        chatPane.getChildren().addAll(title, recentLabel, recentList, newChatBox);
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(chatPane);
     }
 
-    // 🔹 Sekcja: Nowa rozmowa
-    Label newChatLabel = new Label("Start New Chat");
-    TextField userInput = new TextField();
-    userInput.setPromptText("Enter username");
+    private void showPendingRequests() {
 
-    Button startChatBtn = new JFXButton("Start Chat");
-    startChatBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
-    Label feedback = new Label();
-    feedback.setTextFill(Color.DARKGREEN);
+        VBox requestPane = new VBox(15);
+        requestPane.setPadding(new Insets(30));
+        requestPane.setAlignment(Pos.TOP_CENTER);
 
-    startChatBtn.setOnAction(e -> {
-        String username = userInput.getText().trim();
-        if (username.isEmpty()) {
-            feedback.setText("Please enter a username.");
-        } else {
-            // TODO: Sprawdź czy użytkownik istnieje, zacznij rozmowę
-            feedback.setText("New chat with: " + username);
-            System.out.println("Rozpocznij czat z: " + username);
-        }
-    });
+        Label title = new Label("Friend Requests");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
 
-    VBox newChatBox = new VBox(10, newChatLabel, userInput, startChatBtn, feedback);
-    newChatBox.setAlignment(Pos.CENTER);
+        VBox listContainer = new VBox(10);
+        listContainer.setPrefWidth(400);
 
-    // Dodaj wszystko do layoutu
-    chatPane.getChildren().addAll(title, recentLabel, recentList, newChatBox);
+        // Załaduj dane przez kontroler
+        friendController.loadPendingRequests(listContainer, currentUserId);
 
-    contentArea.getChildren().clear();
-    contentArea.getChildren().add(chatPane);
-}
+        requestPane.getChildren().addAll(title, listContainer);
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(requestPane);
+    }
 
 
     /**
@@ -446,6 +504,14 @@ public class App extends Application
         alert.setContentText(message);
         alert.showAndWait();
     }
+
+    private void initializeServices() {
+        userService = new UserService();
+        chatService = new ChatService(dbManager);
+        friendService = new FriendService(dbManager);
+        friendController = new FriendController(friendService);
+    }
+
 
     @Override
     public void stop() {
