@@ -22,6 +22,7 @@ import com.example.controller.EventDetailsController;
 
 import com.example.service.MapService;
 import com.example.model.Event;
+import com.example.model.User;
 import com.example.service.EventService;
 import com.example.controller.CreateEventController;
 
@@ -524,11 +525,36 @@ public class App extends Application {
      */
     private void showEventDetails(Event event) {
         try {
-            // Fall back to the simplified view which doesn't rely on FXML
-            showSimplifiedEventDetails(event);
+            // Get the resource URL first to validate it exists
+            java.net.URL resourceUrl = getClass().getResource("/com/example/view/EventDetails.fxml");
+            if (resourceUrl == null) {
+                throw new Exception("EventDetails.fxml resource not found in classpath");
+            }
+            
+            FXMLLoader loader = new FXMLLoader(resourceUrl);
+            Parent root = loader.load();
+            
+            EventDetailsController controller = loader.getController();
+            controller.setEvent(event);
+            controller.setEventService(eventService);
+            controller.setCurrentUserId(currentUserId);
+            
+            Stage dialog = new Stage();
+            dialog.setTitle("Event Details");
+            dialog.initModality(Modality.APPLICATION_MODAL);
+            dialog.initOwner(mainLayout.getScene().getWindow());
+            dialog.setScene(new Scene(root));
+            
+            // Refresh events list after dialog is closed
+            dialog.setOnHidden(e -> updateEventsList(new HashMap<>()));
+            
+            dialog.showAndWait();
         } catch (Exception e) {
             showError("Error", "Could not open event details: " + e.getMessage());
             e.printStackTrace();
+            
+            // Fall back to the simplified view which doesn't rely on FXML
+            showSimplifiedEventDetails(event);
         }
     }
 
@@ -562,12 +588,83 @@ public class App extends Application {
         Label descLabel = new Label(event.getDescription());
         descLabel.setWrapText(true);
         
+        // Participants information
+        Label participantsLabel = new Label(event.getParticipantCount() + " participant" + 
+                                         (event.getParticipantCount() != 1 ? "s" : ""));
+        
+        Button joinButton = new Button("Join Event");
+        joinButton.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
+        
+        Button leaveButton = new Button("Leave Event");
+        leaveButton.setStyle("-fx-background-color: #FF5722; -fx-text-fill: white;");
+        
+        Label statusLabel = new Label();
+        
+        // Check if current user is creator or participant
+        boolean isCreator = event.getCreatorId() == currentUserId;
+        boolean isParticipant = false;
+        
+        // Check if current user is a participant
+        if (event.getParticipants() != null) {
+            for (User participant : event.getParticipants()) {
+                if (participant.getId() == currentUserId) {
+                    isParticipant = true;
+                    break;
+                }
+            }
+        }
+        
+        // Set visibility and status based on participation
+        if (isCreator) {
+            statusLabel.setText("You are the creator of this event");
+            joinButton.setVisible(false);
+            leaveButton.setVisible(false);
+        } else if (isParticipant) {
+            statusLabel.setText("You are participating in this event");
+            joinButton.setVisible(false);
+            leaveButton.setVisible(true);
+        } else {
+            if (event.hasSpace()) {
+                statusLabel.setText("Would you like to join this event?");
+                joinButton.setVisible(true);
+                leaveButton.setVisible(false);
+            } else {
+                statusLabel.setText("This event is full");
+                joinButton.setVisible(false);
+                leaveButton.setVisible(false);
+            }
+        }
+        
+        // Set button actions
+        joinButton.setOnAction(e -> {
+            boolean success = eventService.addParticipant(event.getId(), currentUserId);
+            if (success) {
+                // Refresh events list
+                updateEventsList(new HashMap<>());
+                // Close the dialog
+                Stage stage = (Stage) content.getScene().getWindow();
+                stage.close();
+            }
+        });
+        
+        leaveButton.setOnAction(e -> {
+            boolean success = eventService.removeParticipant(event.getId(), currentUserId);
+            if (success) {
+                // Refresh events list
+                updateEventsList(new HashMap<>());
+                // Close the dialog
+                Stage stage = (Stage) content.getScene().getWindow();
+                stage.close();
+            }
+        });
+        
         Button closeButton = new Button("Close");
         closeButton.setStyle("-fx-background-color: #e0e0e0;");
+        closeButton.setOnAction(e -> ((Stage) content.getScene().getWindow()).close());
         
         HBox buttonBar = new HBox(10);
         buttonBar.setAlignment(Pos.CENTER_RIGHT);
-        buttonBar.getChildren().add(closeButton);
+        buttonBar.getChildren().addAll(joinButton, leaveButton, closeButton);
         
         content.getChildren().addAll(
             titleLabel,
@@ -577,18 +674,19 @@ public class App extends Application {
             new Label("Description:"),
             descLabel,
             new Separator(),
+            new Label("Participants:"),
+            participantsLabel,
+            statusLabel,
+            new Separator(),
             buttonBar
         );
         
-        Scene scene = new Scene(content, 400, 350);
+        Scene scene = new Scene(content, 400, 450);
         Stage dialog = new Stage();
         dialog.setTitle("Event Details");
         dialog.initModality(Modality.APPLICATION_MODAL);
         dialog.initOwner(mainLayout.getScene().getWindow());
         dialog.setScene(scene);
-        
-        closeButton.setOnAction(e -> dialog.close());
-        
         dialog.showAndWait();
     }
 
