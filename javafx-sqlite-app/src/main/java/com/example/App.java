@@ -48,7 +48,13 @@ public class App extends Application
     private WebView mapView;
     private ListView<String> eventsList;
     private StackPane contentArea;
+
+
     private ChatService chatService;
+    private UserService userService;
+    private FriendService friendService;
+    private FriendController friendController;
+
 
 
     // Authentication state
@@ -58,7 +64,6 @@ public class App extends Application
 
     @Override
     public void start(Stage stage) {
-        // Initialize database manager
         dbManager = new DatabaseManager();
         try {
             dbManager.createTables();
@@ -66,26 +71,24 @@ public class App extends Application
             showError("Database initialization error", e.getMessage());
         }
 
-        // If not logged in, show login screen first
         if (!isLoggedIn) {
             showLoginScreen(stage);
             return;
         }
 
-        // Main application layout
-        mainLayout = new BorderPane();
+        initializeServices();
 
-        // Create components
+        mainLayout = new BorderPane();
         createTopNavigation();
         createMapView();
         createRightSidebar();
 
-        // Scene setup
         Scene scene = new Scene(mainLayout, 1200, 800);
         stage.setTitle("Sports Events Organizer");
         stage.setScene(scene);
         stage.show();
     }
+
 
     /**
      * Create the login and registration screen
@@ -123,6 +126,7 @@ public class App extends Application
         MenuItem friendsListItem = new MenuItem("Friends List");
         friendsListItem.setOnAction(e -> showFriendsList()); // (zrób analogicznie później)
 
+
         MenuButton friendsMenu = new MenuButton("Friends");
         friendsMenu.getItems().addAll(inviteFriendItem, friendsListItem);
 
@@ -133,6 +137,7 @@ public class App extends Application
         MenuItem chatItem = new MenuItem("Chat");
         chatItem.setOnAction(e -> showChat());
         MenuItem invitationsItem = new MenuItem("Invitations");
+        invitationsItem.setOnAction(e -> showPendingRequests());
         MenuItem logoutItem = new MenuItem("Logout");
         userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(), logoutItem);
 
@@ -311,7 +316,7 @@ public class App extends Application
 
             try {
                 // Tu robimy look-up usera po loginie
-                UserService userService = new UserService(); // zakładam że masz go dostępnego
+                // UserService userService = new UserService(); // zakładam że masz go dostępnego
                 User target = userService.getUserByUsername(username);
 
                 if (target == null) {
@@ -321,9 +326,8 @@ public class App extends Application
                     feedback.setText("You cannot invite yourself.");
                     feedback.setTextFill(Color.RED);
                 } else {
-                    FriendService friendService = new FriendService(dbManager);
-                    FriendController friendController = new FriendController(friendService);
                     boolean sent = friendController.sendFriendRequest(currentUserId, target.getId());
+
 
                     if (sent) {
                         feedback.setText("Invitation sent to " + username + "!");
@@ -363,10 +367,8 @@ public class App extends Application
         friendsListContainer.setPrefWidth(400);
 
         // Załaduj dane z kontrolera
-        FriendService friendService = new FriendService(dbManager);
-        FriendController friendController = new FriendController(friendService);
-
         friendController.loadFriendsList(friendsListContainer, currentUserId);
+
 
         friendsPane.getChildren().addAll(title, friendsListContainer);
         contentArea.getChildren().clear();
@@ -425,7 +427,7 @@ public class App extends Application
             }
 
             try {
-                UserService userService = new UserService(); // zakładamy że istnieje
+                // UserService userService = new UserService(); // zakładamy że istnieje
                 User target = userService.getUserByUsername(username);
 
                 if (target == null) {
@@ -455,6 +457,25 @@ public class App extends Application
         contentArea.getChildren().add(chatPane);
     }
 
+    private void showPendingRequests() {
+
+        VBox requestPane = new VBox(15);
+        requestPane.setPadding(new Insets(30));
+        requestPane.setAlignment(Pos.TOP_CENTER);
+
+        Label title = new Label("Friend Requests");
+        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+        VBox listContainer = new VBox(10);
+        listContainer.setPrefWidth(400);
+
+        // Załaduj dane przez kontroler
+        friendController.loadPendingRequests(listContainer, currentUserId);
+
+        requestPane.getChildren().addAll(title, listContainer);
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(requestPane);
+    }
 
 
     /**
@@ -483,6 +504,14 @@ public class App extends Application
         alert.setContentText(message);
         alert.showAndWait();
     }
+
+    private void initializeServices() {
+        userService = new UserService();
+        chatService = new ChatService(dbManager);
+        friendService = new FriendService(dbManager);
+        friendController = new FriendController(friendService);
+    }
+
 
     @Override
     public void stop() {
