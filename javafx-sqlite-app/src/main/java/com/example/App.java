@@ -33,6 +33,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
 import javafx.scene.control.MenuItem;
+import javafx.scene.control.Separator;
 import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.Slider;
 import javafx.scene.control.TextField;
@@ -416,16 +417,270 @@ public class App extends Application {
      * Show the calendar view of events
      */
     private void showCalendar() {
-        // TODO: Implement calendar view
-        // This will be part of Dominik's module for calendar integration
+        VBox calendarPane = new VBox(15);
+        calendarPane.setPadding(new Insets(20));
+        calendarPane.setAlignment(Pos.TOP_CENTER);
+
+        // Calendar header with month navigation
+        HBox monthNavBar = new HBox(15);
+        monthNavBar.setAlignment(Pos.CENTER);
+
+        Label titleLabel = new Label("Event Calendar");
+        titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold;");
+
+        // Month and year selection
+        java.time.YearMonth currentYearMonth = java.time.YearMonth.now();
+        Label monthYearLabel = new Label(currentYearMonth.getMonth().toString() + " " + currentYearMonth.getYear());
+        monthYearLabel.setStyle("-fx-font-size: 18px;");
+
+        Button prevMonthBtn = new JFXButton("◀");
+        Button nextMonthBtn = new JFXButton("▶");
+
+        monthNavBar.getChildren().addAll(prevMonthBtn, monthYearLabel, nextMonthBtn);
+
+        // Day of week headers
+        HBox daysOfWeekHeader = new HBox();
+        daysOfWeekHeader.setAlignment(Pos.CENTER);
+        for (java.time.DayOfWeek day : java.time.DayOfWeek.values()) {
+            Label dayLabel = new Label(day.toString().substring(0, 3));
+            dayLabel.setPrefWidth(100);
+            dayLabel.setAlignment(Pos.CENTER);
+            dayLabel.setStyle("-fx-font-weight: bold; -fx-padding: 5px;");
+            daysOfWeekHeader.getChildren().add(dayLabel);
+        }
+
+        // Calendar grid
+        javafx.scene.layout.GridPane calendarGrid = new javafx.scene.layout.GridPane();
+        calendarGrid.setHgap(5);
+        calendarGrid.setVgap(5);
+        calendarGrid.setAlignment(Pos.CENTER);
+
+        // Populate calendar
+        updateCalendarGrid(calendarGrid, currentYearMonth);
+
+        // Use a wrapper to make currentYearMonth effectively final
+        final java.time.YearMonth[] currentMonth = { currentYearMonth };
+
+        // Month navigation logic
+        prevMonthBtn.setOnAction(e -> {
+            currentMonth[0] = currentMonth[0].minusMonths(1);
+            monthYearLabel.setText(currentMonth[0].getMonth().toString() + " " + currentMonth[0].getYear());
+            updateCalendarGrid(calendarGrid, currentMonth[0]);
+        });
+
+        nextMonthBtn.setOnAction(e -> {
+            currentMonth[0] = currentMonth[0].plusMonths(1);
+            monthYearLabel.setText(currentMonth[0].getMonth().toString() + " " + currentMonth[0].getYear());
+            updateCalendarGrid(calendarGrid, currentMonth[0]);
+        });
+
+        calendarPane.getChildren().addAll(titleLabel, monthNavBar, daysOfWeekHeader, calendarGrid);
+
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(calendarPane);
     }
 
     /**
-     * Display the map with event locations
+     * Update the calendar grid for the given month
+     *
+     * @param calendarGrid The grid to update
+     * @param yearMonth    The year and month to display
      */
-    private void showMap() {
-        // TODO: Implement interactive map with event pins
-        // This will be part of Dominik's module for map integration
+    private void updateCalendarGrid(javafx.scene.layout.GridPane calendarGrid, java.time.YearMonth yearMonth) {
+        // Clear existing content
+        calendarGrid.getChildren().clear();
+
+        // Get days in month
+        int daysInMonth = yearMonth.lengthOfMonth();
+
+        // Get the day of week for the first day of the month (0 = Monday, 6 = Sunday)
+        java.time.LocalDate firstDay = yearMonth.atDay(1);
+        int firstDayOfWeek = firstDay.getDayOfWeek().getValue() % 7;
+
+        // Create a map for events by day
+        Map<Integer, List<Event>> eventsByDay = new HashMap<>();
+
+        // Get all events for this month
+        Map<String, Object> filters = new HashMap<>();
+        filters.put("startDate", yearMonth.atDay(1).atStartOfDay());
+        filters.put("endDate", yearMonth.atEndOfMonth().atTime(23, 59, 59));
+        List<Event> monthEvents = eventService.searchEvents(filters);
+
+        // Group events by day of month - only include events that actually fall in this
+        // month/year
+        for (Event event : monthEvents) {
+            if (event.getEventDate() != null) {
+                java.time.LocalDate eventDate = event.getEventDate().toLocalDate();
+                // Check if event is actually in the calendar month/year we're displaying
+                if (eventDate.getYear() == yearMonth.getYear() &&
+                        eventDate.getMonth() == yearMonth.getMonth()) {
+                    int day = eventDate.getDayOfMonth();
+                    if (!eventsByDay.containsKey(day)) {
+                        eventsByDay.put(day, new ArrayList<>());
+                    }
+                    eventsByDay.get(day).add(event);
+                }
+            }
+        }
+
+        // Populate the grid with day cells
+        int row = 0;
+        int col = firstDayOfWeek;
+
+        for (int day = 1; day <= daysInMonth; day++) {
+            VBox dayCell = new VBox(5);
+            dayCell.setPadding(new Insets(5));
+            dayCell.setPrefSize(100, 100);
+            dayCell.setStyle("-fx-border-color: #ccc; -fx-border-width: 0.5px;");
+
+            // Day number label
+            Label dayLabel = new Label(String.valueOf(day));
+            dayLabel.setStyle("-fx-font-weight: bold;");
+            dayCell.getChildren().add(dayLabel);
+
+            // Add events for this day
+            if (eventsByDay.containsKey(day)) {
+                VBox eventsContainer = new VBox(2);
+                eventsContainer.setPrefHeight(80);
+
+                // Add each event as a label
+                int count = 0;
+                for (Event event : eventsByDay.get(day)) {
+                    if (count < 3) { // Show only 3 events max per cell
+                        HBox eventRow = new HBox(3);
+                        eventRow.setStyle(
+                                "-fx-background-color: #e3f2fd; -fx-padding: 2px; -fx-background-radius: 2px;");
+
+                        Label eventLabel = new Label(event.getTitle());
+                        eventLabel.setStyle("-fx-font-size: 10px;");
+
+                        eventRow.getChildren().add(eventLabel);
+                        eventRow.setOnMouseClicked(e -> showEventDetails(event));
+                        eventsContainer.getChildren().add(eventRow);
+                        count++;
+                    } else {
+                        // If more than 3 events, show a "more" indicator
+                        Label moreLabel = new Label("+" + (eventsByDay.get(day).size() - 3) + " more");
+                        moreLabel.setStyle("-fx-font-size: 9px; -fx-text-fill: #666;");
+                        eventsContainer.getChildren().add(moreLabel);
+                        break;
+                    }
+                }
+                dayCell.getChildren().add(eventsContainer);
+            }
+
+            // Add cell to grid
+            calendarGrid.add(dayCell, col, row);
+
+            // Move to the next day
+            col++;
+            if (col > 6) {
+                col = 0;
+                row++;
+            }
+        }
+    }
+
+    /**
+     * Show details for a selected event
+     *
+     * @param event The event to display
+     */
+    private void showEventDetails(Event event) {
+        // Create a dialog to show event details
+        Stage dialog = new Stage();
+        dialog.initModality(Modality.APPLICATION_MODAL);
+        dialog.initOwner(mainLayout.getScene().getWindow());
+        dialog.setTitle("Event Details");
+
+        VBox detailsPane = new VBox(15);
+        detailsPane.setPadding(new Insets(20));
+        detailsPane.setMinWidth(400);
+
+        // Event title
+        Label titleLabel = new Label(event.getTitle());
+        titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+
+        // Event details
+        VBox detailsBox = new VBox(10);
+
+        Label sportTypeLabel = new Label("Sport: " + event.getSportType());
+        Label skillLevelLabel = new Label("Skill Level: " +
+                (event.getSkillLevel() != null ? event.getSkillLevel() : "Any"));
+        Label dateLabel = new Label("Date: " +
+                (event.getEventDate() != null ? event.getEventDate().toLocalDate() + " at " +
+                        event.getEventDate().toLocalTime().toString().substring(0, 5)
+                        : "Not specified"));
+        Label locationLabel = new Label("Location: " + event.getLocationName());
+        Label priceLabel = new Label("Price: $" + event.getPrice());
+
+        detailsBox.getChildren().addAll(
+                sportTypeLabel, skillLevelLabel, dateLabel, locationLabel, priceLabel);
+
+        // Description
+        Label descriptionTitle = new Label("Description:");
+        descriptionTitle.setStyle("-fx-font-weight: bold;");
+        Label descriptionText = new Label(event.getDescription());
+        descriptionText.setWrapText(true);
+
+        // Participants info
+        int currentParticipants = eventService.getEventParticipants(event.getId()).size();
+        Label participantsLabel = new Label("Participants: " + currentParticipants +
+                (event.getMaxParticipants() > 0 ? " / " + event.getMaxParticipants() : ""));
+
+        // Action buttons
+        HBox actionButtons = new HBox(10);
+        actionButtons.setAlignment(Pos.CENTER);
+
+        Button joinLeaveBtn = new JFXButton(
+                eventService.isParticipating(event.getId(), currentUserId) ? "Leave Event" : "Join Event");
+
+        joinLeaveBtn.setStyle(
+                eventService.isParticipating(event.getId(), currentUserId)
+                        ? "-fx-background-color: #f44336; -fx-text-fill: white;"
+                        : "-fx-background-color: #4CAF50; -fx-text-fill: white;");
+
+        joinLeaveBtn.setOnAction(e -> {
+            boolean success;
+            if (eventService.isParticipating(event.getId(), currentUserId)) {
+                success = eventService.leaveEvent(event.getId(), currentUserId);
+                if (success) {
+                    joinLeaveBtn.setText("Join Event");
+                    joinLeaveBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
+                }
+            } else {
+                success = eventService.joinEvent(event.getId(), currentUserId);
+                if (success) {
+                    joinLeaveBtn.setText("Leave Event");
+                    joinLeaveBtn.setStyle("-fx-background-color: #f44336; -fx-text-fill: white;");
+                }
+            }
+            // Update participants count
+            int newCount = eventService.getEventParticipants(event.getId()).size();
+            participantsLabel.setText("Participants: " + newCount +
+                    (event.getMaxParticipants() > 0 ? " / " + event.getMaxParticipants() : ""));
+        });
+
+        Button closeBtn = new JFXButton("Close");
+        closeBtn.setOnAction(e -> dialog.close());
+
+        actionButtons.getChildren().addAll(joinLeaveBtn, closeBtn);
+
+        // Add all elements to main pane
+        detailsPane.getChildren().addAll(
+                titleLabel,
+                detailsBox,
+                new Separator(),
+                descriptionTitle,
+                descriptionText,
+                new Separator(),
+                participantsLabel,
+                actionButtons);
+
+        // Set up scene and show dialog
+        Scene scene = new Scene(detailsPane);
+        dialog.setScene(scene);
+        dialog.showAndWait();
     }
 
     /**
