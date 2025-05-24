@@ -10,9 +10,7 @@ import javafx.scene.control.*;
 import javafx.scene.layout.*;
 import javafx.scene.web.WebView;
 import javafx.stage.Stage;
-
 import javafx.stage.Modality;
-
 import com.jfoenix.controls.*;
 
 
@@ -410,8 +408,93 @@ public class App extends Application {
      * Display user's events
      */
     private void showMyEvents() {
-        // TODO: Implement UI for displaying user's events
-        // This will be part of Michał's module
+        try {
+            // Get user's events (both created and participating)
+            List<Event> userEvents = new ArrayList<>();
+            
+            // Add events created by the user
+            List<Event> createdEvents = eventService.getEventsByCreator(currentUserId);
+            userEvents.addAll(createdEvents);
+            
+            // Add events the user is participating in but didn't create
+            List<Event> participatingEvents = eventService.getEventsByParticipant(currentUserId);
+            for (Event event : participatingEvents) {
+                // Only add events that the user didn't create (to avoid duplicates)
+                if (event.getCreatorId() != currentUserId) {
+                    userEvents.add(event);
+                }
+            }
+            
+            // Create a dialog to display the events
+            Stage dialog = new Stage();
+            dialog.setTitle("My Events");
+            dialog.initModality(Modality.APPLICATION_MODAL);
+            dialog.initOwner(mainLayout.getScene().getWindow());
+            
+            VBox content = new VBox(10);
+            content.setPadding(new Insets(20));
+            content.setMinWidth(500);
+            content.setMinHeight(400);
+            
+            Label titleLabel = new Label("My Events");
+            titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+            
+            // Create TabPane with "Created" and "Participating" tabs
+            TabPane tabPane = new TabPane();
+            tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+            VBox.setVgrow(tabPane, Priority.ALWAYS);
+            
+            // Tab for events created by the user
+            Tab createdTab = new Tab("Created Events");
+            ListView<Event> createdListView = new ListView<>();
+            createdListView.getItems().addAll(createdEvents);
+            createdListView.setCellFactory(lv -> new EventListCell());
+            createdTab.setContent(createdListView);
+            
+            // Tab for events the user is participating in
+            Tab participatingTab = new Tab("Participating Events");
+            ListView<Event> participatingListView = new ListView<>();
+            participatingListView.getItems().addAll(participatingEvents);
+            participatingListView.setCellFactory(lv -> new EventListCell());
+            participatingTab.setContent(participatingListView);
+            
+            tabPane.getTabs().addAll(createdTab, participatingTab);
+            
+            // Event handler for when an event is clicked
+            createdListView.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2) { // Double click
+                    Event selectedEvent = createdListView.getSelectionModel().getSelectedItem();
+                    if (selectedEvent != null) {
+                        showEventDetails(selectedEvent);
+                    }
+                }
+            });
+            
+            participatingListView.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2) { // Double click
+                    Event selectedEvent = participatingListView.getSelectionModel().getSelectedItem();
+                    if (selectedEvent != null) {
+                        showEventDetails(selectedEvent);
+                    }
+                }
+            });
+            
+            // Close button
+            Button closeButton = new Button("Close");
+            closeButton.setOnAction(e -> dialog.close());
+            HBox buttonBar = new HBox(10);
+            buttonBar.setAlignment(Pos.CENTER_RIGHT);
+            buttonBar.getChildren().add(closeButton);
+            
+            content.getChildren().addAll(titleLabel, new Separator(), tabPane, buttonBar);
+            
+            Scene scene = new Scene(content);
+            dialog.setScene(scene);
+            dialog.showAndWait();
+        } catch (Exception e) {
+            showError("Error", "Could not display events: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -689,6 +772,39 @@ public class App extends Application {
         dialog.initOwner(mainLayout.getScene().getWindow());
         dialog.setScene(scene);
         dialog.showAndWait();
+    }
+
+    /**
+     * Custom ListCell for displaying event information in a ListView
+     */
+    private class EventListCell extends ListCell<Event> {
+        @Override
+        protected void updateItem(Event event, boolean empty) {
+            super.updateItem(event, empty);
+            
+            if (empty || event == null) {
+                setText(null);
+                setGraphic(null);
+            } else {
+                VBox content = new VBox(5);
+                content.setPadding(new Insets(5));
+                
+                Label titleLabel = new Label(event.getTitle());
+                titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+                
+                String dateText = event.getEventDate() != null ? 
+                    event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) :
+                    "Date not specified";
+                Label dateLabel = new Label("Date: " + dateText);
+                
+                Label locationLabel = new Label("Location: " + event.getLocationName());
+                
+                content.getChildren().addAll(titleLabel, dateLabel, locationLabel);
+                
+                setText(null);
+                setGraphic(content);
+            }
+        }
     }
 
     public static void main(String[] args) {
