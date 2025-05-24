@@ -3,9 +3,11 @@ package com.example.controller;
 import com.example.model.Event;
 import com.example.model.User;
 import com.example.service.EventService;
+import com.example.service.UserService;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import java.time.format.DateTimeFormatter;
 
@@ -24,9 +26,15 @@ public class EventDetailsController {
     
     @FXML
     private Label eventDescriptionLabel;
-    
+
     @FXML
     private Label participantsLabel;
+
+    @FXML
+    private VBox participantsListBox;
+    
+    @FXML
+    private Label ownerNameLabel;
     
     @FXML
     private Label participantStatusLabel;
@@ -39,6 +47,7 @@ public class EventDetailsController {
     
     private Event event;
     private EventService eventService;
+    private UserService userService;
     private int currentUserId;
     private boolean isParticipant = false;
     private boolean isCreator = false;
@@ -53,6 +62,10 @@ public class EventDetailsController {
         updateUIIfReady();
     }
     
+    public void setUserService(UserService userService) {
+        this.userService = userService;
+    }
+    
     public void setCurrentUserId(int currentUserId) {
         this.currentUserId = currentUserId;
         updateUIIfReady();
@@ -60,7 +73,7 @@ public class EventDetailsController {
     
     private void updateUIIfReady() {
         // Only update UI if we have all the necessary data
-        if (event != null && eventService != null && currentUserId > 0) {
+        if (event != null && eventService != null && userService != null && currentUserId > 0) {
             updateUI();
         }
     }
@@ -82,6 +95,43 @@ public class EventDetailsController {
             // Update participants information
             int participantCount = event.getParticipantCount();
             participantsLabel.setText(participantCount + " participant" + (participantCount != 1 ? "s" : ""));
+            // Display owner information
+            User creator = null;
+            // First try to get from event's creator reference
+            if (event.getCreator() != null) {
+                creator = event.getCreator();
+            } else {
+                // Then try to find in participants list
+                for (User participant : event.getParticipants()) {
+                    if (participant.getId() == event.getCreatorId()) {
+                        creator = participant;
+                        break;
+                    }
+                }
+                // Finally try to fetch from UserService
+                if (creator == null && userService != null) {
+                    creator = userService.getUserById(event.getCreatorId());
+                }
+            }
+            
+            ownerNameLabel.setText(creator != null ? creator.getUsername() : "Unknown");
+            
+            // Update participants list with nicknames
+            participantsListBox.getChildren().clear();
+            
+            if (event.getParticipants() != null && !event.getParticipants().isEmpty()) {
+                for (User participant : event.getParticipants()) {
+                    Label participantLabel = new Label(participant.getUsername());
+                    if (participant.getId() == event.getCreatorId()) {
+                        participantLabel.setText(participant.getUsername() + " (Owner)");
+                        participantLabel.setStyle("-fx-font-weight: bold;");
+                    }
+                    participantsListBox.getChildren().add(participantLabel);
+                }
+            } else {
+                Label noParticipantsLabel = new Label("No participants yet");
+                participantsListBox.getChildren().add(noParticipantsLabel);
+            }
             
             // Check if current user is the creator or a participant
             isCreator = event.getCreatorId() == currentUserId;

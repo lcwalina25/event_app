@@ -22,6 +22,7 @@ import com.example.service.MapService;
 import com.example.model.Event;
 import com.example.model.User;
 import com.example.service.EventService;
+import com.example.service.UserService;
 import com.example.controller.CreateEventController;
 
 import java.util.HashMap;
@@ -42,6 +43,9 @@ public class App extends Application {
     // Map service
     private MapService mapService;
 
+    // User service
+    private UserService userService;
+
     // UI components
     private BorderPane mainLayout;
     private WebView mapView;
@@ -61,6 +65,7 @@ public class App extends Application {
         dbManager = new DatabaseManager();
         eventService = new EventService(dbManager);
         mapService = new MapService();
+        userService = new UserService(dbManager);
         try {
             dbManager.createTables();
         } catch (Exception e) {
@@ -620,6 +625,7 @@ public class App extends Application {
             EventDetailsController controller = loader.getController();
             // Set all necessary data before updating UI
             controller.setEventService(eventService);
+            controller.setUserService(userService);  // Add UserService
             controller.setCurrentUserId(currentUserId);
             controller.setEvent(event);  // This should trigger UI update
             
@@ -671,11 +677,45 @@ public class App extends Application {
         Label locationLabel = new Label("Location: " + event.getLocationName());
         Label descLabel = new Label(event.getDescription());
         descLabel.setWrapText(true);
-        
+         // Owner information
+        User creator = null;
+        if (event.getCreator() != null) {
+            creator = event.getCreator();
+        } else {
+            for (User participant : event.getParticipants()) {
+                if (participant.getId() == event.getCreatorId()) {
+                    creator = participant;
+                    break;
+                }
+            }
+            if (creator == null) {
+                creator = userService.getUserById(event.getCreatorId());
+            }
+        }
+        Label ownerLabel = new Label("Event Owner: " + (creator != null ? creator.getUsername() : "Unknown"));
+        ownerLabel.setStyle("-fx-font-weight: bold");
+
         // Participants information
         Label participantsLabel = new Label(event.getParticipantCount() + " participant" + 
                                          (event.getParticipantCount() != 1 ? "s" : ""));
+        VBox participantsBox = new VBox(5);
+        Label participantsTitle = new Label("Participants:");
+        participantsTitle.setStyle("-fx-font-weight: bold");
+        participantsBox.getChildren().add(participantsTitle);
         
+        if (event.getParticipants() != null && !event.getParticipants().isEmpty()) {
+            for (User participant : event.getParticipants()) {
+                Label participantLabel = new Label(participant.getUsername());
+                if (participant.getId() == event.getCreatorId()) {
+                    participantLabel.setText(participant.getUsername() + " (Owner)");
+                    participantLabel.setStyle("-fx-font-weight: bold");
+                }
+                participantsBox.getChildren().add(participantLabel);
+            }
+        } else {
+            participantsBox.getChildren().add(new Label("No participants yet"));
+        }
+
         Button joinButton = new Button("Join Event");
         joinButton.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
         
@@ -760,6 +800,9 @@ public class App extends Application {
             new Separator(),
             new Label("Participants:"),
             participantsLabel,
+            ownerLabel,
+            new Separator(),
+            participantsBox,
             statusLabel,
             new Separator(),
             buttonBar

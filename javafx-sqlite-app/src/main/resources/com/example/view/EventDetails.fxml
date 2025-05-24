@@ -33,6 +33,12 @@
     
     <Label text="Participants:" style="-fx-font-weight: bold;" />
     <Label fx:id="participantsLabel" text="0 participants" />
+        
+    <Label text="Event Owner:" style="-fx-font-weight: bold;" />
+    <Label fx:id="ownerNameLabel" text="" />
+    
+    <Label text="Participants:" style="-fx-font-weight: bold;" />
+    <VBox fx:id="participantsListBox" spacing="5" />
     <Label fx:id="participantStatusLabel" text="" />
     
     <HBox alignment="CENTER_RIGHT" spacing="10">
