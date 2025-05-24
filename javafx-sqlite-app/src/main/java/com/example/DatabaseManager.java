@@ -8,7 +8,6 @@ import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
-
 /**
  * Manages database operations for sports events application
  */
@@ -209,5 +208,4 @@ public class DatabaseManager {
             }
         }
     }
-
 }
