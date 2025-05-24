@@ -24,6 +24,44 @@ public class FriendService {
      */
     public FriendService(DatabaseManager db) {
         this.db = db;
+        System.out.println("DEBUG: FriendService constructor - db is " + (db == null ? "NULL" : "initialized"));
+    }
+
+    /**
+     * Searches for a user by username.
+     */
+    public User getUserByUsername(String username) {
+        System.out.println("DEBUG: getUserByUsername called with username: " + username);
+        System.out.println("DEBUG: db is " + (db == null ? "NULL" : "initialized"));
+
+        try {
+            String sql = "SELECT * FROM users WHERE username = ?";
+            Connection conn = db.getConnection();
+            System.out.println("DEBUG: Connection obtained: " + (conn == null ? "NULL" : "valid"));
+
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setString(1, username);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                System.out.println("DEBUG: User found in database");
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                user.setFullName(rs.getString("full_name"));
+                user.setProfilePicture(rs.getString("profile_picture"));
+                user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+                return user;
+            } else {
+                System.out.println("DEBUG: No user found with username: " + username);
+            }
+            return null;
+        } catch (Exception e) {
+            System.err.println("Error fetching user by username: " + e.getMessage());
+            e.printStackTrace();
+            return null;
+        }
     }
 
     /**

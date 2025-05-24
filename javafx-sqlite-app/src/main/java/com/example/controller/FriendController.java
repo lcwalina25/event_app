@@ -1,6 +1,7 @@
 package com.example.controller;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 
 import com.example.model.User;
 import com.example.service.FriendService;
@@ -17,9 +18,25 @@ import javafx.scene.layout.VBox;
 public class FriendController {
 
     private final FriendService friendService;
+    private BiConsumer<Integer, User> chatOpener; // Callback to open chat
 
     public FriendController(FriendService friendService) {
         this.friendService = friendService;
+    }
+
+    /**
+     * Sets the callback function for opening chat windows.
+     * @param chatOpener Function that takes (currentUserId, targetUser) and opens chat
+     */
+    public void setChatOpener(BiConsumer<Integer, User> chatOpener) {
+        this.chatOpener = chatOpener;
+    }
+
+    /**
+     * Searches for a user by username and returns the User object if found.
+     */
+    public User searchUserByUsername(String username) {
+        return friendService.getUserByUsername(username);
     }
 
     /**
@@ -40,8 +57,12 @@ public class FriendController {
 
             Button messageBtn = new Button("Message");
             messageBtn.setOnAction(e -> {
-                // TODO: Open chat window with this user
-                System.out.println("Chat with " + u.getUsername());
+                if (chatOpener != null) {
+                    chatOpener.accept(userId, u);
+                } else {
+                    // Fallback to console output
+                    System.out.println("Chat with " + u.getUsername());
+                }
             });
 
             HBox row = new HBox(10, name, messageBtn, removeBtn);

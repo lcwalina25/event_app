@@ -1,12 +1,13 @@
 package com.example.service;
 
-import java.util.List;
+import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
-import java.sql.Connection;
+import java.util.List;
+
 import com.example.DatabaseManager;
-import com.example.model.User;
 import com.example.model.Notification;
+import com.example.model.User;
 
 /**
  * Service for user management, authentication, and profile operations.
@@ -14,15 +15,19 @@ import com.example.model.Notification;
  */
 public class UserService {
 
-    private Connection dbConnection;
+    private DatabaseManager dbManager;
 
     public UserService() {
         // Default constructor for legacy usage
     }
 
     public UserService(DatabaseManager dbManager) {
-        this.dbConnection = dbManager.getConnection();
+        this.dbManager = dbManager;
+        if (this.dbManager == null) {
+            throw new IllegalStateException("DatabaseManager is not initialized.");
+        }
     }
+
     /**
      * Register a new user in the system
      *
@@ -35,7 +40,8 @@ public class UserService {
     public User registerUser(String username, String password, String email, String fullName) {
         try {
             String sql = "INSERT INTO users (username, password, email, full_name) VALUES (?, ?, ?, ?)";
-            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            Connection conn = dbManager.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql);
             stmt.setString(1, username);
             stmt.setString(2, password); // TODO: hash password in production
             stmt.setString(3, email);
@@ -66,7 +72,8 @@ public class UserService {
     public User login(String username, String password) {
         try {
             String sql = "SELECT * FROM users WHERE username = ?";
-            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            Connection conn = dbManager.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql);
             stmt.setString(1, username);
             ResultSet rs = stmt.executeQuery();
             if (rs.next()) {
@@ -87,7 +94,6 @@ public class UserService {
             return null;
         }
     }
-
 
     /**
      * Update a user's profile information
@@ -140,10 +146,27 @@ public class UserService {
      * @return The User object if found, null otherwise
      */
     public User getUserByUsername(String username) {
-        // TODO: Implement user lookup by username
-        // This will be implemented by Mateusz
-
-        return null; // Placeholder return
+        try {
+            String sql = "SELECT * FROM users WHERE username = ?";
+            Connection conn = dbManager.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(sql);
+            stmt.setString(1, username);
+            ResultSet rs = stmt.executeQuery();
+            if (rs.next()) {
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                user.setFullName(rs.getString("full_name"));
+                user.setProfilePicture(rs.getString("profile_picture"));
+                user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+                return user;
+            }
+            return null;
+        } catch (Exception e) {
+            System.err.println("Error fetching user by username: " + e.getMessage());
+            return null;
+        }
     }
 
     /**

@@ -1,21 +1,22 @@
 package com.example;
 
-import java.util.List;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
+import com.example.controller.ChatController;
+import com.example.controller.CreateEventController;
 import com.example.controller.FriendController;
 import com.example.controller.LoginController;
 import com.example.controller.RegisterController;
-import com.example.controller.CreateEventController;
-import com.example.model.User;
 import com.example.model.Event;
+import com.example.model.User;
 import com.example.service.ChatService;
-import com.example.service.FriendService;
-import com.example.service.UserService;
-import com.example.service.MapService;
 import com.example.service.EventService;
+import com.example.service.FriendService;
+import com.example.service.MapService;
+import com.example.service.UserService;
 import com.jfoenix.controls.JFXButton;
 
 import javafx.application.Application;
@@ -43,8 +44,8 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
-import javafx.stage.Stage;
 import javafx.stage.Modality;
+import javafx.stage.Stage;
 
 /**
  * Sports Events Organizer Application
@@ -70,6 +71,7 @@ public class App extends Application {
     private UserService userService;
     private FriendService friendService;
     private FriendController friendController;
+    private ChatController chatController;
 
     // Authentication state
     private boolean isLoggedIn = false;
@@ -455,10 +457,8 @@ public class App extends Application {
             }
 
             try {
-                // Tu robimy look-up usera po loginie
-                // UserService userService = new UserService(); // zakładam że masz go
-                // dostępnego
-                User target = userService.getUserByUsername(username);
+                // Use FriendController to search for user
+                User target = friendController.searchUserByUsername(username);
 
                 if (target == null) {
                     feedback.setText("User not found.");
@@ -534,8 +534,8 @@ public class App extends Application {
             Button openBtn = new JFXButton("Open");
             openBtn.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
             openBtn.setOnAction(e -> {
-                // TODO: Pokaż okno rozmowy z tym użytkownikiem
-                System.out.println("Otwieranie chatu z: " + user.getUsername());
+                // Open real chat window with this user
+                chatController.openChatWindow(currentUserId, user, (Stage) mainLayout.getScene().getWindow());
             });
 
             HBox row = new HBox(10, nameLabel, openBtn);
@@ -562,8 +562,8 @@ public class App extends Application {
             }
 
             try {
-                // UserService userService = new UserService(); // zakładamy że istnieje
-                User target = userService.getUserByUsername(username);
+                // Use FriendController to search for user
+                User target = friendController.searchUserByUsername(username);
 
                 if (target == null) {
                     feedback.setText("User not found.");
@@ -572,8 +572,8 @@ public class App extends Application {
                     feedback.setText("You can't message yourself.");
                     feedback.setTextFill(Color.RED);
                 } else {
-                    // TODO: pokaż/rozpocznij rozmowę z tym userem
-                    System.out.println("Rozpocznij czat z: " + target.getUsername());
+                    // Open real chat window with target user
+                    chatController.openChatWindow(currentUserId, target, (Stage) mainLayout.getScene().getWindow());
                     feedback.setText("Chat opened with: " + target.getUsername());
                     feedback.setTextFill(Color.DARKGREEN);
                     userInput.clear();
@@ -632,10 +632,16 @@ public class App extends Application {
      * Initialize all services needed for the application
      */
     private void initializeServices() {
-        userService = new UserService();
+        userService = new UserService(dbManager);
         chatService = new ChatService(dbManager);
         friendService = new FriendService(dbManager);
         friendController = new FriendController(friendService);
+        chatController = new ChatController(chatService, userService);
+
+        // Set up chat opener callback for friend controller
+        friendController.setChatOpener((userId, targetUser) -> {
+            chatController.openChatWindow(userId, targetUser, (Stage) mainLayout.getScene().getWindow());
+        });
     }
 
     /**

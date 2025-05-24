@@ -5,6 +5,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Statement;
 import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -23,6 +24,32 @@ public class ChatService {
 
     public ChatService(DatabaseManager db) {
         this.db = db;
+    }
+
+    /**
+     * Helper method to parse datetime from database
+     */
+    private LocalDateTime parseDateTime(String dateTimeStr) {
+        if (dateTimeStr == null) {
+            return null;
+        }
+        try {
+            // Try parsing as LocalDateTime string first
+            return LocalDateTime.parse(dateTimeStr);
+        } catch (Exception e1) {
+            try {
+                // Try parsing as SQL timestamp format
+                return LocalDateTime.parse(dateTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss"));
+            } catch (Exception e2) {
+                try {
+                    // Try parsing with milliseconds
+                    return LocalDateTime.parse(dateTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
+                } catch (Exception e3) {
+                    System.err.println("Could not parse datetime: " + dateTimeStr);
+                    return LocalDateTime.now();
+                }
+            }
+        }
     }
 
     /**
@@ -47,7 +74,7 @@ public class ChatService {
                 stmt.setInt(1, senderId);
                 stmt.setInt(2, receiverId);
                 stmt.setString(3, content);
-                stmt.setString(4, LocalDateTime.now().toString());
+                stmt.setTimestamp(4, java.sql.Timestamp.valueOf(LocalDateTime.now()));
 
                 int affected = stmt.executeUpdate();
                 if (affected == 0) {
@@ -91,7 +118,7 @@ public class ChatService {
             stmt.setInt(1, senderId);
             stmt.setInt(2, eventId);
             stmt.setString(3, content);
-            stmt.setString(4, LocalDateTime.now().toString());
+            stmt.setTimestamp(4, java.sql.Timestamp.valueOf(LocalDateTime.now()));
 
             int affected = stmt.executeUpdate();
             if (affected == 0) {
@@ -154,10 +181,27 @@ public class ChatService {
                         rs.getInt("receiver_id"),
                         rs.getString("content"));
                 msg.setId(rs.getInt("id"));
-                msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
 
-                if (rs.getTimestamp("read_at") != null) {
-                    msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                // Handle different timestamp formats
+                try {
+                    if (rs.getTimestamp("sent_at") != null) {
+                        msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+                    } else {
+                        // Try parsing as string
+                        String sentAtStr = rs.getString("sent_at");
+                        msg.setSentAt(parseDateTime(sentAtStr));
+                    }
+                } catch (Exception e) {
+                    System.err.println("Error parsing sent_at timestamp: " + e.getMessage());
+                    msg.setSentAt(LocalDateTime.now());
+                }
+
+                try {
+                    if (rs.getTimestamp("read_at") != null) {
+                        msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                    }
+                } catch (Exception e) {
+                    // read_at is optional, so ignore parsing errors
                 }
 
                 messages.add(msg);
@@ -203,10 +247,26 @@ public class ChatService {
                         rs.getInt("event_id"),
                         rs.getString("content"));
                 msg.setId(rs.getInt("id"));
-                msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
 
-                if (rs.getTimestamp("read_at") != null) {
-                    msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                // Handle different timestamp formats
+                try {
+                    if (rs.getTimestamp("sent_at") != null) {
+                        msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+                    } else {
+                        String sentAtStr = rs.getString("sent_at");
+                        msg.setSentAt(parseDateTime(sentAtStr));
+                    }
+                } catch (Exception e) {
+                    System.err.println("Error parsing sent_at timestamp: " + e.getMessage());
+                    msg.setSentAt(LocalDateTime.now());
+                }
+
+                try {
+                    if (rs.getTimestamp("read_at") != null) {
+                        msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                    }
+                } catch (Exception e) {
+                    // read_at is optional, so ignore parsing errors
                 }
 
                 messages.add(msg);
@@ -240,7 +300,7 @@ public class ChatService {
             }
         }
 
-        String sql = "UPDATE messages SET read_at = CURRENT_TIMESTAMP "
+        String sql = "UPDATE messages SET read_at = ? "
                 + "WHERE id IN (" + placeholders + ") "
                 + "AND read_at IS NULL "
                 + "AND (receiver_id = ? OR event_id IS NOT NULL)";
@@ -248,7 +308,8 @@ public class ChatService {
         try (
                 Connection conn = db.getConnection();
                 PreparedStatement stmt = conn.prepareStatement(sql)) {
-            int i = 1;
+            stmt.setTimestamp(1, java.sql.Timestamp.valueOf(LocalDateTime.now()));
+            int i = 2;
             for (Integer id : messageIds) {
                 stmt.setInt(i++, id);
             }
@@ -326,7 +387,15 @@ public class ChatService {
                 user.setFullName(rs.getString("full_name"));
                 user.setEmail(rs.getString("email"));
                 user.setProfilePicture(rs.getString("profile_picture"));
-                user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+
+                try {
+                    if (rs.getTimestamp("created_at") != null) {
+                        user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+                    }
+                } catch (Exception e) {
+                    // Handle timestamp parsing error
+                    user.setCreatedAt(LocalDateTime.now());
+                }
 
                 recentUsers.add(user);
             }
@@ -397,10 +466,24 @@ public class ChatService {
                         rs.getObject("event_id") != null ? rs.getInt("event_id") : null,
                         rs.getString("content"));
                 msg.setId(rs.getInt("id"));
-                msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
 
-                if (rs.getTimestamp("read_at") != null) {
-                    msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                try {
+                    if (rs.getTimestamp("sent_at") != null) {
+                        msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
+                    } else {
+                        String sentAtStr = rs.getString("sent_at");
+                        msg.setSentAt(parseDateTime(sentAtStr));
+                    }
+                } catch (Exception e) {
+                    msg.setSentAt(LocalDateTime.now());
+                }
+
+                try {
+                    if (rs.getTimestamp("read_at") != null) {
+                        msg.setReadAt(rs.getTimestamp("read_at").toLocalDateTime());
+                    }
+                } catch (Exception e) {
+                    // read_at is optional
                 }
 
                 results.add(msg);
@@ -449,10 +532,22 @@ public class ChatService {
                 e.setLocationName(rs.getString("location_name"));
                 e.setLatitude(rs.getDouble("latitude"));
                 e.setLongitude(rs.getDouble("longitude"));
-                e.setEventDate(rs.getTimestamp("event_date").toLocalDateTime());
+
+                try {
+                    if (rs.getTimestamp("event_date") != null) {
+                        e.setEventDate(rs.getTimestamp("event_date").toLocalDateTime());
+                    }
+                    if (rs.getTimestamp("created_at") != null) {
+                        e.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+                    }
+                } catch (Exception ex) {
+                    // Handle timestamp parsing errors
+                    e.setEventDate(LocalDateTime.now());
+                    e.setCreatedAt(LocalDateTime.now());
+                }
+
                 e.setPrice(rs.getDouble("price"));
                 e.setMaxParticipants(rs.getInt("max_participants"));
-                e.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
 
                 events.add(e);
             }
