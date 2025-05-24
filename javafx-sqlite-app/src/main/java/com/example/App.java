@@ -44,8 +44,26 @@ import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.paint.Color;
 import javafx.scene.web.WebView;
-import javafx.stage.Modality;
 import javafx.stage.Stage;
+import javafx.stage.Modality;
+import com.jfoenix.controls.*;
+
+
+import com.example.controller.LoginController;
+import com.example.controller.RegisterController;
+import com.example.controller.EventDetailsController;
+
+import com.example.service.MapService;
+import com.example.model.Event;
+import com.example.model.User;
+import com.example.service.EventService;
+import com.example.service.UserService;
+import com.example.controller.CreateEventController;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ArrayList;
 
 /**
  * Sports Events Organizer Application
@@ -59,6 +77,9 @@ public class App extends Application {
 
     // Map service
     private MapService mapService;
+
+    // User service
+    private UserService userService;
 
     // UI components
     private BorderPane mainLayout;
@@ -86,6 +107,7 @@ public class App extends Application {
         dbManager = new DatabaseManager();
         eventService = new EventService(dbManager);
         mapService = new MapService();
+        userService = new UserService(dbManager);
         try {
             dbManager.createTables();
         } catch (Exception e) {
@@ -356,6 +378,9 @@ public class App extends Application {
                                 selectedEvent.getLatitude(),
                                 selectedEvent.getLongitude(),
                                 MapService.DEFAULT_ZOOM_LEVEL));
+                
+                // Show event details dialog
+                showEventDetails(selectedEvent);
             }
         });
 
@@ -408,8 +433,107 @@ public class App extends Application {
      * Display user's events
      */
     private void showMyEvents() {
-        // TODO: Implement UI for displaying user's events
-        // This will be part of Michał's module
+        try {
+            // Get user's events (both created and participating)
+            List<Event> userEvents = new ArrayList<>();
+            
+            // Add events created by the user
+            List<Event> createdEvents = eventService.getEventsByCreator(currentUserId);
+            userEvents.addAll(createdEvents);
+            
+            // Add events the user is participating in but didn't create
+            List<Event> participatingEvents = eventService.getEventsByParticipant(currentUserId);
+            for (Event event : participatingEvents) {
+                // Only add events that the user didn't create (to avoid duplicates)
+                if (event.getCreatorId() != currentUserId) {
+                    userEvents.add(event);
+                }
+            }
+            
+            // Create a dialog to display the events
+            Stage dialog = new Stage();
+            dialog.setTitle("My Events");
+            dialog.initModality(Modality.APPLICATION_MODAL);
+            dialog.initOwner(mainLayout.getScene().getWindow());
+            
+            VBox content = new VBox(10);
+            content.setPadding(new Insets(20));
+            content.setMinWidth(500);
+            content.setMinHeight(400);
+            
+            Label titleLabel = new Label("My Events");
+            titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+            
+            // Create TabPane with "Created" and "Participating" tabs
+            TabPane tabPane = new TabPane();
+            tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
+            VBox.setVgrow(tabPane, Priority.ALWAYS);
+            
+            // Tab for events created by the user
+            Tab createdTab = new Tab("Created Events");
+            ListView<Event> createdListView = new ListView<>();
+            createdListView.getItems().addAll(createdEvents);
+            createdListView.setCellFactory(lv -> new EventListCell());
+            createdTab.setContent(createdListView);
+            
+            // Tab for events the user is participating in
+            Tab participatingTab = new Tab("Participating Events");
+            ListView<Event> participatingListView = new ListView<>();
+            participatingListView.getItems().addAll(participatingEvents);
+            participatingListView.setCellFactory(lv -> new EventListCell());
+            participatingTab.setContent(participatingListView);
+            
+            tabPane.getTabs().addAll(createdTab, participatingTab);
+            
+            // Event handler for when an event is clicked
+            createdListView.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2) { // Double click
+                    Event selectedEvent = createdListView.getSelectionModel().getSelectedItem();
+                    if (selectedEvent != null) {
+                        showEventDetails(selectedEvent);
+                        
+                        // Refresh the lists after returning from event details
+                        createdListView.getItems().clear();
+                        createdListView.getItems().addAll(eventService.getEventsByCreator(currentUserId));
+                        
+                        participatingListView.getItems().clear();
+                        participatingListView.getItems().addAll(eventService.getEventsByParticipant(currentUserId));
+                    }
+                }
+            });
+            
+            participatingListView.setOnMouseClicked(event -> {
+                if (event.getClickCount() == 2) { // Double click
+                    Event selectedEvent = participatingListView.getSelectionModel().getSelectedItem();
+                    if (selectedEvent != null) {
+                        showEventDetails(selectedEvent);
+                        
+                        // Refresh the lists after returning from event details
+                        createdListView.getItems().clear();
+                        createdListView.getItems().addAll(eventService.getEventsByCreator(currentUserId));
+                        
+                        participatingListView.getItems().clear();
+                        participatingListView.getItems().addAll(eventService.getEventsByParticipant(currentUserId));
+                    }
+                }
+            });
+            
+            // Close button
+            Button closeButton = new Button("Close");
+            closeButton.setOnAction(e -> dialog.close());
+            HBox buttonBar = new HBox(10);
+            buttonBar.setAlignment(Pos.CENTER_RIGHT);
+            buttonBar.getChildren().add(closeButton);
+            
+            content.getChildren().addAll(titleLabel, new Separator(), tabPane, buttonBar);
+            
+            Scene scene = new Scene(content);
+            dialog.setScene(scene);
+            dialog.showAndWait();
+        } catch (Exception e) {
+            showError("Error", "Could not display events: " + e.getMessage());
+            e.printStackTrace();
+        }
     }
 
     /**
@@ -691,12 +815,248 @@ public class App extends Application {
         alert.setContentText(message);
         alert.showAndWait();
     }
+    
+    /**
+     * Show event details in a modal dialog
+     * 
+     * @param event The event to display details for
+     */
+    private void showEventDetails(Event event) {
+        try {
+            // Get the resource URL first to validate it exists
+            java.net.URL resourceUrl = getClass().getResource("/com/example/view/EventDetails.fxml");
+            if (resourceUrl == null) {
+                throw new Exception("EventDetails.fxml resource not found in classpath");
+            }
+            
+            FXMLLoader loader = new FXMLLoader(resourceUrl);
+            Parent root = loader.load();
+            
+            EventDetailsController controller = loader.getController();
+            // Set all necessary data before updating UI
+            controller.setEventService(eventService);
+            controller.setUserService(userService);  // Add UserService
+            controller.setCurrentUserId(currentUserId);
+            controller.setEvent(event);  // This should trigger UI update
+            
+            Stage dialog = new Stage();
+            dialog.setTitle("Event Details");
+            dialog.initModality(Modality.APPLICATION_MODAL);
+            dialog.initOwner(mainLayout.getScene().getWindow());
+            dialog.setScene(new Scene(root));
+            
+            // Refresh events list after dialog is closed
+            dialog.setOnHidden(e -> updateEventsList(new HashMap<>()));
+            
+            dialog.showAndWait();
+        } catch (Exception e) {
+            showError("Error", "Could not open event details: " + e.getMessage());
+            e.printStackTrace();
+            
+            // Fall back to the simplified view which doesn't rely on FXML
+            showSimplifiedEventDetails(event);
+        }
+    }
 
     @Override
     public void stop() {
         // Close database connection when app closes
         if (dbManager != null) {
             dbManager.closeConnection();
+        }
+    }
+
+    /**
+     * Shows a simplified event details view when the FXML file cannot be loaded
+     * 
+     * @param event The event to display
+     */
+    private void showSimplifiedEventDetails(Event event) {
+        // Create a simple VBox with labels for event details
+        VBox content = new VBox(10);
+        content.setPadding(new Insets(20));
+        content.setStyle("-fx-background-color: white;");
+        
+        Label titleLabel = new Label(event.getTitle());
+        titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
+        
+        Label dateLabel = new Label("Date: " + (event.getEventDate() != null ? 
+            event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : 
+            "Not specified"));
+            
+        Label locationLabel = new Label("Location: " + event.getLocationName());
+        Label descLabel = new Label(event.getDescription());
+        descLabel.setWrapText(true);
+         // Owner information
+        User creator = null;
+        if (event.getCreator() != null) {
+            creator = event.getCreator();
+        } else {
+            for (User participant : event.getParticipants()) {
+                if (participant.getId() == event.getCreatorId()) {
+                    creator = participant;
+                    break;
+                }
+            }
+            if (creator == null) {
+                creator = userService.getUserById(event.getCreatorId());
+            }
+        }
+        Label ownerLabel = new Label("Event Owner: " + (creator != null ? creator.getUsername() : "Unknown"));
+        ownerLabel.setStyle("-fx-font-weight: bold");
+
+        // Participants information
+        Label participantsLabel = new Label(event.getParticipantCount() + " participant" + 
+                                         (event.getParticipantCount() != 1 ? "s" : ""));
+        VBox participantsBox = new VBox(5);
+        Label participantsTitle = new Label("Participants:");
+        participantsTitle.setStyle("-fx-font-weight: bold");
+        participantsBox.getChildren().add(participantsTitle);
+        
+        if (event.getParticipants() != null && !event.getParticipants().isEmpty()) {
+            for (User participant : event.getParticipants()) {
+                Label participantLabel = new Label(participant.getUsername());
+                if (participant.getId() == event.getCreatorId()) {
+                    participantLabel.setText(participant.getUsername() + " (Owner)");
+                    participantLabel.setStyle("-fx-font-weight: bold");
+                }
+                participantsBox.getChildren().add(participantLabel);
+            }
+        } else {
+            participantsBox.getChildren().add(new Label("No participants yet"));
+        }
+
+        Button joinButton = new Button("Join Event");
+        joinButton.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
+        
+        Button leaveButton = new Button("Leave Event");
+        leaveButton.setStyle("-fx-background-color: #FF5722; -fx-text-fill: white;");
+        
+        Label statusLabel = new Label();
+        
+        // Check if current user is creator or participant
+        boolean isCreator = event.getCreatorId() == currentUserId;
+        boolean isParticipant = false;
+        
+        // Check if current user is a participant
+        if (event.getParticipants() != null) {
+            for (User participant : event.getParticipants()) {
+                if (participant.getId() == currentUserId) {
+                    isParticipant = true;
+                    break;
+                }
+            }
+        }
+        
+        // Set visibility and status based on participation
+        if (isCreator) {
+            statusLabel.setText("You are the creator of this event");
+            joinButton.setVisible(false);
+            leaveButton.setVisible(false);
+        } else if (isParticipant) {
+            statusLabel.setText("You are participating in this event");
+            joinButton.setVisible(false);
+            leaveButton.setVisible(true);
+        } else {
+            if (event.hasSpace()) {
+                statusLabel.setText("Would you like to join this event?");
+                joinButton.setVisible(true);
+                leaveButton.setVisible(false);
+            } else {
+                statusLabel.setText("This event is full");
+                joinButton.setVisible(false);
+                leaveButton.setVisible(false);
+            }
+        }
+        
+        // Set button actions
+        joinButton.setOnAction(e -> {
+            boolean success = eventService.addParticipant(event.getId(), currentUserId);
+            if (success) {
+                // Refresh events list
+                updateEventsList(new HashMap<>());
+                // Close the dialog
+                Stage stage = (Stage) content.getScene().getWindow();
+                stage.close();
+            }
+        });
+        
+        leaveButton.setOnAction(e -> {
+            boolean success = eventService.removeParticipant(event.getId(), currentUserId);
+            if (success) {
+                // Refresh events list
+                updateEventsList(new HashMap<>());
+                // Close the dialog
+                Stage stage = (Stage) content.getScene().getWindow();
+                stage.close();
+            }
+        });
+        
+        Button closeButton = new Button("Close");
+        closeButton.setStyle("-fx-background-color: #e0e0e0;");
+        closeButton.setOnAction(e -> ((Stage) content.getScene().getWindow()).close());
+        
+        HBox buttonBar = new HBox(10);
+        buttonBar.setAlignment(Pos.CENTER_RIGHT);
+        buttonBar.getChildren().addAll(joinButton, leaveButton, closeButton);
+        
+        content.getChildren().addAll(
+            titleLabel,
+            new Separator(),
+            dateLabel, 
+            locationLabel,
+            new Label("Description:"),
+            descLabel,
+            new Separator(),
+            new Label("Participants:"),
+            participantsLabel,
+            ownerLabel,
+            new Separator(),
+            participantsBox,
+            statusLabel,
+            new Separator(),
+            buttonBar
+        );
+        
+        Scene scene = new Scene(content, 400, 450);
+        Stage dialog = new Stage();
+        dialog.setTitle("Event Details");
+        dialog.initModality(Modality.APPLICATION_MODAL);
+        dialog.initOwner(mainLayout.getScene().getWindow());
+        dialog.setScene(scene);
+        dialog.showAndWait();
+    }
+
+    /**
+     * Custom ListCell for displaying event information in a ListView
+     */
+    private class EventListCell extends ListCell<Event> {
+        @Override
+        protected void updateItem(Event event, boolean empty) {
+            super.updateItem(event, empty);
+            
+            if (empty || event == null) {
+                setText(null);
+                setGraphic(null);
+            } else {
+                VBox content = new VBox(5);
+                content.setPadding(new Insets(5));
+                
+                Label titleLabel = new Label(event.getTitle());
+                titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
+                
+                String dateText = event.getEventDate() != null ? 
+                    event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) :
+                    "Date not specified";
+                Label dateLabel = new Label("Date: " + dateText);
+                
+                Label locationLabel = new Label("Location: " + event.getLocationName());
+                
+                content.getChildren().addAll(titleLabel, dateLabel, locationLabel);
+                
+                setText(null);
+                setGraphic(content);
+            }
         }
     }
 

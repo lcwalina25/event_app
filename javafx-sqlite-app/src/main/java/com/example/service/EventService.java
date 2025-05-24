@@ -76,6 +76,9 @@ public class EventService {
                         event.setPrice(price);
                         event.setMaxParticipants(maxParticipants);
                         event.setCreatedAt(java.time.LocalDateTime.now());
+                        
+                        // Automatically add creator as a participant
+                        addParticipant(eventId, creatorId);
                     }
                 }
             }
@@ -118,6 +121,10 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
+                    
+                    // Load participants
+                    List<User> participants = getEventParticipants(eventId);
+                    event.setParticipants(participants);
                 }
             }
         } catch (Exception e) {
@@ -134,7 +141,7 @@ public class EventService {
      * @param description New description (or null for no change)
      * @param eventDate New date (or null for no change)
      * @param locationName New location name (or null for no change)
-     * @param latitude New latitude (or -1 for no change)
+     *
      * @param longitude New longitude (or -1 for no change)
      * @param price New price (or -1 for no change)
      * @param maxParticipants New max participants (or -1 for no change)
@@ -265,6 +272,11 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
+                    
+                    // Load participants for each event
+                    List<User> participants = getEventParticipants(event.getId());
+                    event.setParticipants(participants);
+                    
                     events.add(event);
                 }
             }
@@ -324,6 +336,11 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
+                    
+                    // Load participants for each event
+                    List<User> participants = getEventParticipants(event.getId());
+                    event.setParticipants(participants);
+                    
                     events.add(event);
                 }
             }
@@ -366,6 +383,11 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
+                    
+                    // Load participants for each event
+                    List<User> participants = getEventParticipants(event.getId());
+                    event.setParticipants(participants);
+                    
                     events.add(event);
                 }
             }
@@ -429,26 +451,102 @@ public class EventService {
         }
     }
 
+    /**
+     * Add a participant to an event
+     *
+     * @param eventId The ID of the event
+     * @param userId The ID of the user joining the event
+     * @return true if the user was successfully added as a participant
+     */
+    public boolean addParticipant(int eventId, int userId) {
+        // First check if the user is already a participant
+        String checkSql = "SELECT * FROM participants WHERE event_id = ? AND user_id = ?";
+        try (java.sql.PreparedStatement checkStmt = dbManager.getConnection().prepareStatement(checkSql)) {
+            checkStmt.setInt(1, eventId);
+            checkStmt.setInt(2, userId);
+            try (java.sql.ResultSet rs = checkStmt.executeQuery()) {
+                if (rs.next()) {
+                    // User is already a participant
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+
+        // Check if event has space for more participants
+        Event event = getEventById(eventId);
+        if (event != null && !event.hasSpace()) {
+            return false;
+        }
+
+        // Add the user as a participant
+        String sql = "INSERT INTO participants (event_id, user_id, joined_at) VALUES (?, ?, CURRENT_TIMESTAMP)";
+        try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
+            stmt.setInt(1, eventId);
+            stmt.setInt(2, userId);
+            int affectedRows = stmt.executeUpdate();
+            return affectedRows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    /**
+     * Remove a participant from an event
+     *
+     * @param eventId The ID of the event
+     * @param userId The ID of the user leaving the event
+     * @return true if the user was successfully removed as a participant
+     */
+    public boolean removeParticipant(int eventId, int userId) {
+        // Check if user is the creator (creators can't leave their own events)
+        Event event = getEventById(eventId);
+        if (event != null && event.getCreatorId() == userId) {
+            return false;
+        }
+
+        // Remove the user from participants
+        String sql = "DELETE FROM participants WHERE event_id = ? AND user_id = ?";
+        try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
+            stmt.setInt(1, eventId);
+            stmt.setInt(2, userId);
+            int affectedRows = stmt.executeUpdate();
+            return affectedRows > 0;
+        } catch (Exception e) {
+            e.printStackTrace();
+            return false;
+        }
+    }
+
+    /**
+     * Get all participants for an event
+     *
+     * @param eventId The ID of the event
+     * @return List of users participating in the event
+     */
     public List<User> getEventParticipants(int eventId) {
-        List<User> users = new java.util.ArrayList<>();
+        List<User> participants = new java.util.ArrayList<>();
         String sql = "SELECT u.* FROM users u JOIN participants p ON u.id = p.user_id WHERE p.event_id = ?";
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql)) {
             stmt.setInt(1, eventId);
             try (java.sql.ResultSet rs = stmt.executeQuery()) {
                 while (rs.next()) {
-                    com.example.model.User user = new com.example.model.User();
+                    User user = new User();
                     user.setId(rs.getInt("id"));
                     user.setUsername(rs.getString("username"));
                     user.setEmail(rs.getString("email"));
                     user.setFullName(rs.getString("full_name"));
                     user.setProfilePicture(rs.getString("profile_picture"));
-                    users.add(user);
+                    participants.add(user);
                 }
             }
         } catch (Exception e) {
             e.printStackTrace();
         }
-        return users;
+        return participants;
     }
 
     public boolean isParticipating(int eventId, int userId) {
