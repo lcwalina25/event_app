@@ -208,8 +208,8 @@ public class CreateEventController extends BaseController {
             return false;
         }
 
-        if (locationField.getText().trim().isEmpty()) {
-            showError("Location is required");
+        if (locationField.getText().trim().isEmpty() || selectedLatitude == 0.0 || selectedLongitude == 0.0) {
+            showError("Location must be selected from the map");
             return false;
         }
 
