@@ -177,9 +177,36 @@ public class FriendService {
      * Removes a friend connection.
      */
     public boolean removeFriend(int userId, int friendId) {
-        // TODO: Implement removing friend logic
-        return false;
+        String deleteSql = """
+            DELETE FROM friends
+            WHERE ((user_id = ? AND friend_id = ?) OR (user_id = ? AND friend_id = ?))
+            AND status = 'accepted'
+        """;
+
+        try (
+            Connection conn = db.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(deleteSql)
+        ) {
+            stmt.setInt(1, userId);
+            stmt.setInt(2, friendId);
+            stmt.setInt(3, friendId);
+            stmt.setInt(4, userId);
+
+            int deleted = stmt.executeUpdate();
+            if (deleted >= 1) {
+                System.out.println("Friend removed.");
+                return true;
+            } else {
+                System.out.println("No friend to remove.");
+                return false;
+            }
+
+        } catch (Exception e) {
+            System.err.println("Error removing friend: " + e.getMessage());
+            return false;
+        }
     }
+
 
     /**
      * Returns a list of accepted friends for a user.
