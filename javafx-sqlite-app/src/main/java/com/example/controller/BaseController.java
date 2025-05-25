@@ -32,7 +32,7 @@ public abstract class BaseController {
      * Initialize all service objects
      */
     private void initializeServices() {
-        userService = new UserService();
+        userService = new UserService(dbManager);
         eventService = new EventService(dbManager);
         mapService = new MapService();
         chatService = new ChatService();

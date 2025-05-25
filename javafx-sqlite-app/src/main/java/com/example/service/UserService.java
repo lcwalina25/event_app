@@ -4,6 +4,7 @@ import java.util.List;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.Connection;
+import java.sql.SQLException;
 import com.example.DatabaseManager;
 import com.example.model.User;
 import com.example.model.Notification;
@@ -15,12 +16,11 @@ import com.example.model.Notification;
 public class UserService {
 
     private Connection dbConnection;
+    private final DatabaseManager dbManager;
 
-    public UserService() {
-        // Default constructor for legacy usage
-    }
 
     public UserService(DatabaseManager dbManager) {
+        this.dbManager = dbManager;
         this.dbConnection = dbManager.getConnection();
     }
     /**
@@ -95,14 +95,27 @@ public class UserService {
      * @param userId The user ID
      * @param email The new email (or null if no change)
      * @param fullName The new full name (or null if no change)
-     * @param profilePicture The new profile picture path (or null if no change)
      * @return true if update was successful, false otherwise
      */
-    public boolean updateUserProfile(int userId, String email, String fullName, String profilePicture) {
+    public boolean updateUserProfile(int userId, String email, String fullName) {
         // TODO: Implement user profile update
         // This will be implemented by Mateusz
-
-        return false; // Placeholder return
+        String sql = "UPDATE users SET email = ?, full_name = ?, WHERE id = ?";
+        try {
+            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            stmt.setString(1, email);
+            stmt.setString(2, fullName);
+            stmt.setInt(3, userId);
+            int rows = stmt.executeUpdate();
+            return rows > 0;
+        } catch (SQLException e) {
+            System.err.println("Error updating user profile: " + e.getMessage());
+            e.printStackTrace();
+        } catch (Exception e) {
+            System.err.println("Unexpected error: " + e.getMessage());
+            e.printStackTrace();
+        }
+        return false;
     }
 
     /**
@@ -114,10 +127,22 @@ public class UserService {
      * @return true if password change was successful, false otherwise
      */
     public boolean changePassword(int userId, String currentPassword, String newPassword) {
-        // TODO: Implement password change with verification
-        // This will be implemented by Mateusz
-
-        return false; // Placeholder return
+        String sql = "UPDATE users SET password = ? WHERE id = ? AND password = ?";
+        try {
+            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            stmt.setString(1, newPassword); // TODO: hash password in production
+            stmt.setInt(2, userId);
+            stmt.setString(3, currentPassword); // TODO: hash password in production
+            int rows = stmt.executeUpdate();
+            return rows > 0;
+        } catch (SQLException e) {
+            System.err.println("Error changing password: " + e.getMessage());
+            e.printStackTrace();
+        } catch (Exception e) {
+            System.err.println("Unexpected error: " + e.getMessage());
+            e.printStackTrace();
+        }
+        return false;
     }
 
     /**
@@ -127,10 +152,30 @@ public class UserService {
      * @return The User object if found, null otherwise
      */
     public User getUserById(int userId) {
-        // TODO: Implement user lookup by ID
-        // This will be implemented by Mateusz
+        String query = "SELECT * FROM users WHERE id = ?";
 
-        return null; // Placeholder return
+        try {
+
+            Connection conn = dbManager.getConnection();
+            PreparedStatement stmt = conn.prepareStatement(query);
+
+            stmt.setInt(1, userId);
+            ResultSet rs = stmt.executeQuery();
+
+            if (rs.next()) {
+                User user = new User();
+                user.setId(rs.getInt("id"));
+                user.setUsername(rs.getString("username"));
+                user.setEmail(rs.getString("email"));
+                // Add other user fields as needed
+                return user;
+            }
+
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
+
+        return null;
     }
 
     /**
