@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<VBox xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.controller.OrganizerRatingController">
+   <children>
+      <HBox alignment="CENTER_LEFT" spacing="10.0" style="-fx-background-color: #2196F3; -fx-padding: 15;">
+         <children>
+            <Button mnemonicParsing="false" onAction="#handleBackToMain" style="-fx-background-color: white; -fx-text-fill: #2196F3;" text="← Back" />
+            <Label style="-fx-text-fill: white; -fx-font-size: 18px; -fx-font-weight: bold;" text="Organizer Ratings" />
+         </children>
+      </HBox>
+
+      <VBox spacing="20.0" style="-fx-padding: 30;">
+         <children>
+            <!-- Search Section -->
+            <VBox spacing="10.0">
+               <children>
+                  <Label style="-fx-font-size: 16px; -fx-font-weight: bold;" text="Search Organizer" />
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <TextField fx:id="searchField" promptText="Enter organizer username..." prefWidth="300.0" />
+                        <Button onAction="#handleSearch" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Search" />
+                     </children>
+                  </HBox>
+               </children>
+            </VBox>
+
+            <Separator />
+
+            <!-- Organizer Info Section -->
+            <VBox spacing="15.0">
+               <children>
+                  <Label fx:id="organizerNameLabel" style="-fx-font-size: 20px; -fx-font-weight: bold;" text="Select an organizer to view ratings" />
+
+                  <HBox alignment="CENTER_LEFT" spacing="20.0">
+                     <children>
+                        <VBox alignment="CENTER" spacing="5.0">
+                           <children>
+                              <Label style="-fx-font-size: 14px;" text="Average Rating" />
+                              <Label fx:id="averageRatingLabel" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #FF9800;" text="0.00/5.00" />
+                           </children>
+                        </VBox>
+
+                        <VBox alignment="CENTER" spacing="5.0">
+                           <children>
+                              <Label style="-fx-font-size: 14px;" text="Total Reviews" />
+                              <Label fx:id="totalReviewsLabel" style="-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #2196F3;" text="0 reviews" />
+                           </children>
+                        </VBox>
+                     </children>
+                  </HBox>
+
+                  <!-- Star Rating Display -->
+                  <HBox fx:id="ratingStarsBox" alignment="CENTER_LEFT" spacing="5.0" />
+               </children>
+            </VBox>
+
+            <Separator />
+
+            <!-- Reviews Table -->
+            <VBox spacing="10.0">
+               <children>
+                  <Label style="-fx-font-size: 16px; -fx-font-weight: bold;" text="Reviews for Organizer's Events" />
+
+                  <TableView fx:id="reviewsTable" prefHeight="300.0">
+                     <columns>
+                        <TableColumn fx:id="eventColumn" prefWidth="150.0" text="Event" />
+                        <TableColumn fx:id="ratingColumn" prefWidth="100.0" text="Rating" />
+                        <TableColumn fx:id="commentColumn" prefWidth="300.0" text="Comment" />
+                        <TableColumn fx:id="dateColumn" prefWidth="120.0" text="Date" />
+                     </columns>
+                     <placeholder>
+                        <Label text="No reviews found for this organizer" />
+                     </placeholder>
+                  </TableView>
+               </children>
+            </VBox>
+         </children>
+         <padding>
+            <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+         </padding>
+      </VBox>
+   </children>
+</VBox>

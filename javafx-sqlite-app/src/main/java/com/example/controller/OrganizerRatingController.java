@@ -1,0 +1,145 @@
+package com.example.controller;
+
+import java.util.List;
+
+import com.example.model.Review;
+import com.example.model.User;
+import com.example.service.ReviewService;
+import com.example.service.UserService;
+
+import javafx.beans.property.SimpleStringProperty;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.fxml.FXML;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.layout.HBox;
+
+/**
+ * Controller for displaying organizer ratings and reviews
+ */
+public class OrganizerRatingController extends BaseController {
+
+    @FXML
+    private TextField searchField;
+    @FXML
+    private Label organizerNameLabel;
+    @FXML
+    private Label averageRatingLabel;
+    @FXML
+    private Label totalReviewsLabel;
+    @FXML
+    private HBox ratingStarsBox;
+    @FXML
+    private TableView<Review> reviewsTable;
+    @FXML
+    private TableColumn<Review, String> eventColumn;
+    @FXML
+    private TableColumn<Review, String> ratingColumn;
+    @FXML
+    private TableColumn<Review, String> commentColumn;
+    @FXML
+    private TableColumn<Review, String> dateColumn;
+    private ReviewService reviewService;
+    private UserService userService;
+    private int currentUserId;
+
+    @FXML
+    public void initialize() {
+        setupTable();
+    }
+
+    @Override
+    protected void initializeServices() {
+        super.initializeServices();
+        this.reviewService = new ReviewService(getDatabaseManager());
+        this.userService = new UserService(getDatabaseManager());
+    }
+
+    private void setupTable() {
+        eventColumn.setCellValueFactory(cellData -> {
+            // Get event name by event ID
+            return new SimpleStringProperty("Event ID: " + cellData.getValue().getEventId());
+        });
+
+        ratingColumn
+                .setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getRating() + "/5 ⭐"));
+
+        commentColumn.setCellValueFactory(cellData -> new SimpleStringProperty(cellData.getValue().getComment()));
+
+        dateColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
+                cellData.getValue().getCreatedAt() != null ? cellData.getValue().getCreatedAt().toLocalDate().toString()
+                        : ""));
+    }
+
+    @FXML
+    private void handleSearch() {
+        String searchText = searchField.getText().trim();
+        if (searchText.isEmpty()) {
+            return;
+        }
+
+        // Search for organizer by username
+        User organizer = userService.getUserByUsername(searchText);
+        if (organizer != null) {
+            displayOrganizerRating(organizer);
+        } else {
+            showErrorMessage("Organizer not found", "No organizer found with username: " + searchText);
+        }
+    }
+
+    public void displayOrganizerRating(User organizer) {
+        // Update organizer info
+        organizerNameLabel.setText(organizer.getFullName() +
+                " (@" + organizer.getUsername() + ")");
+
+        // Get rating statistics
+        double avgRating = reviewService.getOrganizerAverageRating(organizer.getId());
+        int totalReviews = reviewService.getOrganizerReviewCount(organizer.getId());
+
+        averageRatingLabel.setText(String.format("%.2f/5.00", avgRating));
+        totalReviewsLabel.setText(totalReviews + " reviews");
+
+        // Update star rating display
+        updateStarRating(avgRating);
+
+        // Load reviews
+        List<Review> reviews = reviewService.getOrganizerReviews(organizer.getId());
+        ObservableList<Review> reviewList = FXCollections.observableArrayList(reviews);
+        reviewsTable.setItems(reviewList);
+    }
+
+    private void updateStarRating(double rating) {
+        ratingStarsBox.getChildren().clear();
+
+        for (int i = 1; i <= 5; i++) {
+            Label star = new Label();
+            star.setStyle("-fx-font-size: 20px;");
+
+            if (i <= rating) {
+                star.setText("⭐");
+            } else if (i - 0.5 <= rating) {
+                star.setText("✨"); // Half star
+            } else {
+                star.setText("☆");
+            }
+
+            ratingStarsBox.getChildren().add(star);
+        }
+    }
+
+    public void setCurrentUserId(int userId) {
+        this.currentUserId = userId;
+    }
+
+    @FXML
+    private void handleBackToMain() {
+        try {
+            loadScene("/com/example/view/MainView.fxml", "Sports Events App");
+        } catch (Exception e) {
+            showErrorMessage("Navigation Error", "Could not return to main view: " + e.getMessage());
+        }
+    }
+}
