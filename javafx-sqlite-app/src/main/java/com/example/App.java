@@ -351,20 +351,22 @@ public class App extends Application {
         Label sidebarTitle = new Label("Events Near You");
         sidebarTitle.setStyle("-fx-font-size: 16px; -fx-font-weight: bold;"); // Events list
         eventsList = new ListView<>();
-        VBox.setVgrow(eventsList, Priority.ALWAYS);
-
-        // Obsługa kliknięcia na event na liście
+        VBox.setVgrow(eventsList, Priority.ALWAYS); // Obsługa kliknięcia na event na liście
         eventsList.setOnMouseClicked(event -> {
             int selectedIdx = eventsList.getSelectionModel().getSelectedIndex();
             if (selectedIdx >= 0 && selectedIdx < eventsData.size()) {
                 Event selectedEvent = eventsData.get(selectedIdx);
+
+                // Przywróć widok mapy jeśli jesteśmy w innym widoku (np. kalendarz)
+                restoreMapView();
+
                 // Przeładuj mapę na lokalizację eventu
                 mapView.getEngine().loadContent(
                         mapService.initializeMapAtLocation(
                                 selectedEvent.getLatitude(),
                                 selectedEvent.getLongitude(),
                                 MapService.DEFAULT_ZOOM_LEVEL));
-                
+
                 // Show event details dialog
                 showEventDetails(selectedEvent);
             }
@@ -422,11 +424,11 @@ public class App extends Application {
         try {
             // Get user's events (both created and participating)
             List<Event> userEvents = new ArrayList<>();
-            
+
             // Add events created by the user
             List<Event> createdEvents = eventService.getEventsByCreator(currentUserId);
             userEvents.addAll(createdEvents);
-            
+
             // Add events the user is participating in but didn't create
             List<Event> participatingEvents = eventService.getEventsByParticipant(currentUserId);
             for (Event event : participatingEvents) {
@@ -435,84 +437,92 @@ public class App extends Application {
                     userEvents.add(event);
                 }
             }
-            
+
             // Create a dialog to display the events
             Stage dialog = new Stage();
             dialog.setTitle("My Events");
             dialog.initModality(Modality.APPLICATION_MODAL);
             dialog.initOwner(mainLayout.getScene().getWindow());
-            
+
             VBox content = new VBox(10);
             content.setPadding(new Insets(20));
             content.setMinWidth(500);
             content.setMinHeight(400);
-            
+
             Label titleLabel = new Label("My Events");
             titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
-            
+
             // Create TabPane with "Created" and "Participating" tabs
             TabPane tabPane = new TabPane();
             tabPane.setTabClosingPolicy(TabPane.TabClosingPolicy.UNAVAILABLE);
             VBox.setVgrow(tabPane, Priority.ALWAYS);
-            
+
             // Tab for events created by the user
             Tab createdTab = new Tab("Created Events");
             ListView<Event> createdListView = new ListView<>();
             createdListView.getItems().addAll(createdEvents);
             createdListView.setCellFactory(lv -> new EventListCell());
             createdTab.setContent(createdListView);
-            
+
             // Tab for events the user is participating in
             Tab participatingTab = new Tab("Participating Events");
             ListView<Event> participatingListView = new ListView<>();
             participatingListView.getItems().addAll(participatingEvents);
             participatingListView.setCellFactory(lv -> new EventListCell());
             participatingTab.setContent(participatingListView);
-            
-            tabPane.getTabs().addAll(createdTab, participatingTab);
-            
-            // Event handler for when an event is clicked
+
+            tabPane.getTabs().addAll(createdTab, participatingTab); // Event handler for when an event is clicked
             createdListView.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2) { // Double click
                     Event selectedEvent = createdListView.getSelectionModel().getSelectedItem();
                     if (selectedEvent != null) {
+                        // Close the My Events dialog first
+                        dialog.close();
+
+                        // Restore map view and focus on event location
+                        restoreMapView();
+                        mapView.getEngine().loadContent(
+                                mapService.initializeMapAtLocation(
+                                        selectedEvent.getLatitude(),
+                                        selectedEvent.getLongitude(),
+                                        MapService.DEFAULT_ZOOM_LEVEL));
+
+                        // Show event details
                         showEventDetails(selectedEvent);
-                        
-                        // Refresh the lists after returning from event details
-                        createdListView.getItems().clear();
-                        createdListView.getItems().addAll(eventService.getEventsByCreator(currentUserId));
-                        
-                        participatingListView.getItems().clear();
-                        participatingListView.getItems().addAll(eventService.getEventsByParticipant(currentUserId));
                     }
                 }
             });
-            
+
             participatingListView.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2) { // Double click
                     Event selectedEvent = participatingListView.getSelectionModel().getSelectedItem();
                     if (selectedEvent != null) {
+                        // Close the My Events dialog first
+                        dialog.close();
+
+                        // Restore map view and focus on event location
+                        restoreMapView();
+                        mapView.getEngine().loadContent(
+                                mapService.initializeMapAtLocation(
+                                        selectedEvent.getLatitude(),
+                                        selectedEvent.getLongitude(),
+                                        MapService.DEFAULT_ZOOM_LEVEL));
+
+                        // Show event details
                         showEventDetails(selectedEvent);
-                        
-                        // Refresh the lists after returning from event details
-                        createdListView.getItems().clear();
-                        createdListView.getItems().addAll(eventService.getEventsByCreator(currentUserId));
-                        
-                        participatingListView.getItems().clear();
-                        participatingListView.getItems().addAll(eventService.getEventsByParticipant(currentUserId));
                     }
                 }
             });
-            
+
             // Close button
             Button closeButton = new Button("Close");
             closeButton.setOnAction(e -> dialog.close());
             HBox buttonBar = new HBox(10);
             buttonBar.setAlignment(Pos.CENTER_RIGHT);
             buttonBar.getChildren().add(closeButton);
-            
+
             content.getChildren().addAll(titleLabel, new Separator(), tabPane, buttonBar);
-            
+
             Scene scene = new Scene(content);
             dialog.setScene(scene);
             dialog.showAndWait();
@@ -526,17 +536,172 @@ public class App extends Application {
      * Show the calendar view of events
      */
     private void showCalendar() {
-        // TODO: Implement calendar view
-        // This will be part of Dominik's module for calendar integration
+        VBox calendarPane = new VBox(15);
+        calendarPane.setPadding(new Insets(20));
+        calendarPane.setAlignment(Pos.TOP_CENTER);
+
+        // Calendar header with month navigation
+        HBox monthNavBar = new HBox(15);
+        monthNavBar.setAlignment(Pos.CENTER);
+
+        Label titleLabel = new Label("Event Calendar");
+        titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold;");
+
+        // Month and year selection
+        java.time.YearMonth currentYearMonth = java.time.YearMonth.now();
+        Label monthYearLabel = new Label(currentYearMonth.getMonth().toString() + " " + currentYearMonth.getYear());
+        monthYearLabel.setStyle("-fx-font-size: 18px;");
+
+        Button prevMonthBtn = new JFXButton("◀");
+        Button nextMonthBtn = new JFXButton("▶");
+
+        monthNavBar.getChildren().addAll(prevMonthBtn, monthYearLabel, nextMonthBtn);
+
+        // Day of week headers
+        HBox daysOfWeekHeader = new HBox();
+        daysOfWeekHeader.setAlignment(Pos.CENTER);
+        for (java.time.DayOfWeek day : java.time.DayOfWeek.values()) {
+            Label dayLabel = new Label(day.toString().substring(0, 3));
+            dayLabel.setPrefWidth(100);
+            dayLabel.setAlignment(Pos.CENTER);
+            dayLabel.setStyle("-fx-font-weight: bold; -fx-padding: 5px;");
+            daysOfWeekHeader.getChildren().add(dayLabel);
+        }
+
+        // Calendar grid
+        javafx.scene.layout.GridPane calendarGrid = new javafx.scene.layout.GridPane();
+        calendarGrid.setHgap(5);
+        calendarGrid.setVgap(5);
+        calendarGrid.setAlignment(Pos.CENTER);
+
+        // Populate calendar
+        updateCalendarGrid(calendarGrid, currentYearMonth);
+
+        // Use a wrapper to make currentYearMonth effectively final
+        final java.time.YearMonth[] currentMonth = { currentYearMonth };
+
+        // Month navigation logic
+        prevMonthBtn.setOnAction(e -> {
+            currentMonth[0] = currentMonth[0].minusMonths(1);
+            monthYearLabel.setText(currentMonth[0].getMonth().toString() + " " + currentMonth[0].getYear());
+            updateCalendarGrid(calendarGrid, currentMonth[0]);
+        });
+
+        nextMonthBtn.setOnAction(e -> {
+            currentMonth[0] = currentMonth[0].plusMonths(1);
+            monthYearLabel.setText(currentMonth[0].getMonth().toString() + " " + currentMonth[0].getYear());
+            updateCalendarGrid(calendarGrid, currentMonth[0]);
+        });
+
+        calendarPane.getChildren().addAll(titleLabel, monthNavBar, daysOfWeekHeader, calendarGrid);
+
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(calendarPane);
     }
 
     /**
-     * Display the map with event locations
+     * Update the calendar grid for the given month
+     *
+     * @param calendarGrid The grid to update
+     * @param yearMonth    The year and month to display
      */
-    private void showMap() {
-        // TODO: Implement interactive map with event pins
-        // This will be part of Dominik's module for map integration
-    }
+    private void updateCalendarGrid(javafx.scene.layout.GridPane calendarGrid, java.time.YearMonth yearMonth) {
+        // Clear existing content
+        calendarGrid.getChildren().clear();
+
+        // Get days in month
+        int daysInMonth = yearMonth.lengthOfMonth();
+
+        // Get the day of week for the first day of the month (0 = Monday, 6 = Sunday)
+        java.time.LocalDate firstDay = yearMonth.atDay(1);
+        int firstDayOfWeek = firstDay.getDayOfWeek().getValue() % 7;
+
+        // Create a map for events by day
+        Map<Integer, List<Event>> eventsByDay = new HashMap<>();
+
+        // Get all events for this month
+        Map<String, Object> filters = new HashMap<>();
+        filters.put("startDate", yearMonth.atDay(1).atStartOfDay());
+        filters.put("endDate", yearMonth.atEndOfMonth().atTime(23, 59, 59));
+        List<Event> monthEvents = eventService.searchEvents(filters);
+
+        // Group events by day of month - only include events that actually fall in this
+        // month/year
+        for (Event event : monthEvents) {
+            if (event.getEventDate() != null) {
+                java.time.LocalDate eventDate = event.getEventDate().toLocalDate();
+                // Check if event is actually in the calendar month/year we're displaying
+                if (eventDate.getYear() == yearMonth.getYear() &&
+                        eventDate.getMonth() == yearMonth.getMonth()) {
+                    int day = eventDate.getDayOfMonth();
+                    if (!eventsByDay.containsKey(day)) {
+                        eventsByDay.put(day, new ArrayList<>());
+                    }
+                    eventsByDay.get(day).add(event);
+                }
+            }
+        }
+
+        // Populate the grid with day cells
+        int row = 0;
+        int col = firstDayOfWeek;
+
+        for (int day = 1; day <= daysInMonth; day++) {
+            VBox dayCell = new VBox(5);
+            dayCell.setPadding(new Insets(5));
+            dayCell.setPrefSize(100, 100);
+            dayCell.setStyle("-fx-border-color: #ccc; -fx-border-width: 0.5px;");
+
+            // Day number label
+            Label dayLabel = new Label(String.valueOf(day));
+            dayLabel.setStyle("-fx-font-weight: bold;");
+            dayCell.getChildren().add(dayLabel);
+
+            // Add events for this day
+            if (eventsByDay.containsKey(day)) {
+                VBox eventsContainer = new VBox(2);
+                eventsContainer.setPrefHeight(80);
+
+                // Add each event as a label
+                int count = 0;
+                for (Event event : eventsByDay.get(day)) {
+                    if (count < 3) { // Show only 3 events max per cell
+                        HBox eventRow = new HBox(3);
+                        eventRow.setStyle(
+                                "-fx-background-color: #e3f2fd; -fx-padding: 2px; -fx-background-radius: 2px;");
+
+                        Label eventLabel = new Label(event.getTitle());
+                        eventLabel.setStyle("-fx-font-size: 10px;");
+                        eventRow.getChildren().add(eventLabel);
+                        eventRow.setOnMouseClicked(e -> {
+                            // Show event details without changing the calendar view
+                            showEventDetails(event);
+                        });
+                        eventsContainer.getChildren().add(eventRow);
+                        count++;
+                    } else {
+                        // If more than 3 events, show a "more" indicator
+                        Label moreLabel = new Label("+" + (eventsByDay.get(day).size() - 3) + " more");
+                        moreLabel.setStyle("-fx-font-size: 9px; -fx-text-fill: #666;");
+                        eventsContainer.getChildren().add(moreLabel);
+                        break;
+                    }
+                }
+                dayCell.getChildren().add(eventsContainer);
+            }
+
+            // Add cell to grid
+            calendarGrid.add(dayCell, col, row);
+
+            // Move to the next day
+            col++;
+            if (col > 6) {
+                col = 0;
+                row++;
+            }
+        }
+    } // This method was removed to resolve conflict - functionality moved to the
+      // other showEventDetails method
 
     /**
      * Show friend invitations interface
@@ -801,10 +966,10 @@ public class App extends Application {
         alert.setContentText(message);
         alert.showAndWait();
     }
-    
+
     /**
      * Show event details in a modal dialog
-     * 
+     *
      * @param event The event to display details for
      */
     private void showEventDetails(Event event) {
@@ -814,31 +979,31 @@ public class App extends Application {
             if (resourceUrl == null) {
                 throw new Exception("EventDetails.fxml resource not found in classpath");
             }
-            
+
             FXMLLoader loader = new FXMLLoader(resourceUrl);
             Parent root = loader.load();
-            
+
             EventDetailsController controller = loader.getController();
             // Set all necessary data before updating UI
             controller.setEventService(eventService);
-            controller.setUserService(userService);  // Add UserService
+            controller.setUserService(userService); // Add UserService
             controller.setCurrentUserId(currentUserId);
-            controller.setEvent(event);  // This should trigger UI update
-            
+            controller.setEvent(event); // This should trigger UI update
+
             Stage dialog = new Stage();
             dialog.setTitle("Event Details");
             dialog.initModality(Modality.APPLICATION_MODAL);
             dialog.initOwner(mainLayout.getScene().getWindow());
             dialog.setScene(new Scene(root));
-            
+
             // Refresh events list after dialog is closed
             dialog.setOnHidden(e -> updateEventsList(new HashMap<>()));
-            
+
             dialog.showAndWait();
         } catch (Exception e) {
             showError("Error", "Could not open event details: " + e.getMessage());
             e.printStackTrace();
-            
+
             // Fall back to the simplified view which doesn't rely on FXML
             showSimplifiedEventDetails(event);
         }
@@ -854,34 +1019,58 @@ public class App extends Application {
 
     /**
      * Shows a simplified event details view when the FXML file cannot be loaded
-     * 
+     *
      * @param event The event to display
      */
     private void showSimplifiedEventDetails(Event event) {
-        // Create a simple VBox with labels for event details
-        VBox content = new VBox(10);
-        content.setPadding(new Insets(20));
-        content.setStyle("-fx-background-color: white;");
-        
+        // Create a dialog to show event details
+        Stage dialog = new Stage();
+        dialog.initModality(Modality.APPLICATION_MODAL);
+        dialog.initOwner(mainLayout.getScene().getWindow());
+        dialog.setTitle("Event Details");
+
+        VBox detailsPane = new VBox(15);
+        detailsPane.setPadding(new Insets(20));
+        detailsPane.setMinWidth(400);
+        detailsPane.setStyle("-fx-background-color: white;");
+
+        // Event title
         Label titleLabel = new Label(event.getTitle());
         titleLabel.setStyle("-fx-font-size: 18px; -fx-font-weight: bold;");
-        
-        Label dateLabel = new Label("Date: " + (event.getEventDate() != null ? 
-            event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) : 
-            "Not specified"));
-            
+
+        // Event details
+        VBox detailsBox = new VBox(10);
+
+        Label sportTypeLabel = new Label("Sport: " + event.getSportType());
+        Label skillLevelLabel = new Label("Skill Level: " +
+                (event.getSkillLevel() != null ? event.getSkillLevel() : "Any"));
+        Label dateLabel = new Label("Date: " +
+                (event.getEventDate() != null
+                        ? event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                        : "Not specified"));
         Label locationLabel = new Label("Location: " + event.getLocationName());
-        Label descLabel = new Label(event.getDescription());
-        descLabel.setWrapText(true);
-         // Owner information
+        Label priceLabel = new Label("Price: $" + event.getPrice());
+
+        detailsBox.getChildren().addAll(
+                sportTypeLabel, skillLevelLabel, dateLabel, locationLabel, priceLabel);
+
+        // Description
+        Label descriptionTitle = new Label("Description:");
+        descriptionTitle.setStyle("-fx-font-weight: bold;");
+        Label descriptionText = new Label(event.getDescription());
+        descriptionText.setWrapText(true);
+
+        // Owner information
         User creator = null;
         if (event.getCreator() != null) {
             creator = event.getCreator();
         } else {
-            for (User participant : event.getParticipants()) {
-                if (participant.getId() == event.getCreatorId()) {
-                    creator = participant;
-                    break;
+            if (event.getParticipants() != null) {
+                for (User participant : event.getParticipants()) {
+                    if (participant.getId() == event.getCreatorId()) {
+                        creator = participant;
+                        break;
+                    }
                 }
             }
             if (creator == null) {
@@ -892,15 +1081,28 @@ public class App extends Application {
         ownerLabel.setStyle("-fx-font-weight: bold");
 
         // Participants information
-        Label participantsLabel = new Label(event.getParticipantCount() + " participant" + 
-                                         (event.getParticipantCount() != 1 ? "s" : ""));
+        int currentParticipants = 0;
+        if (event.getParticipants() != null) {
+            currentParticipants = event.getParticipants().size();
+        } else {
+            currentParticipants = eventService.getEventParticipants(event.getId()).size();
+        }
+
+        Label participantsLabel = new Label("Participants: " + currentParticipants +
+                (event.getMaxParticipants() > 0 ? " / " + event.getMaxParticipants() : ""));
+
         VBox participantsBox = new VBox(5);
         Label participantsTitle = new Label("Participants:");
         participantsTitle.setStyle("-fx-font-weight: bold");
         participantsBox.getChildren().add(participantsTitle);
-        
-        if (event.getParticipants() != null && !event.getParticipants().isEmpty()) {
-            for (User participant : event.getParticipants()) {
+
+        List<User> participants = event.getParticipants();
+        if (participants == null || participants.isEmpty()) {
+            participants = eventService.getEventParticipants(event.getId());
+        }
+
+        if (participants != null && !participants.isEmpty()) {
+            for (User participant : participants) {
                 Label participantLabel = new Label(participant.getUsername());
                 if (participant.getId() == event.getCreatorId()) {
                     participantLabel.setText(participant.getUsername() + " (Owner)");
@@ -912,104 +1114,78 @@ public class App extends Application {
             participantsBox.getChildren().add(new Label("No participants yet"));
         }
 
-        Button joinButton = new Button("Join Event");
-        joinButton.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
-        
-        Button leaveButton = new Button("Leave Event");
-        leaveButton.setStyle("-fx-background-color: #FF5722; -fx-text-fill: white;");
-        
-        Label statusLabel = new Label();
-        
+        // Action buttons
+        HBox actionButtons = new HBox(10);
+        actionButtons.setAlignment(Pos.CENTER);
+
         // Check if current user is creator or participant
         boolean isCreator = event.getCreatorId() == currentUserId;
-        boolean isParticipant = false;
-        
-        // Check if current user is a participant
-        if (event.getParticipants() != null) {
-            for (User participant : event.getParticipants()) {
-                if (participant.getId() == currentUserId) {
-                    isParticipant = true;
-                    break;
-                }
-            }
-        }
-        
-        // Set visibility and status based on participation
+        boolean isParticipant = eventService.isParticipating(event.getId(), currentUserId);
+
+        Button joinLeaveBtn = new JFXButton(isParticipant ? "Leave Event" : "Join Event");
+        joinLeaveBtn.setStyle(isParticipant
+                ? "-fx-background-color: #f44336; -fx-text-fill: white;"
+                : "-fx-background-color: #4CAF50; -fx-text-fill: white;");
+
+        // Hide join/leave button for event creator
         if (isCreator) {
-            statusLabel.setText("You are the creator of this event");
-            joinButton.setVisible(false);
-            leaveButton.setVisible(false);
-        } else if (isParticipant) {
-            statusLabel.setText("You are participating in this event");
-            joinButton.setVisible(false);
-            leaveButton.setVisible(true);
+            joinLeaveBtn.setVisible(false);
+            Label statusLabel = new Label("You are the creator of this event");
+            statusLabel.setStyle("-fx-font-weight: bold; -fx-text-fill: #666;");
+            actionButtons.getChildren().add(statusLabel);
         } else {
-            if (event.hasSpace()) {
-                statusLabel.setText("Would you like to join this event?");
-                joinButton.setVisible(true);
-                leaveButton.setVisible(false);
-            } else {
-                statusLabel.setText("This event is full");
-                joinButton.setVisible(false);
-                leaveButton.setVisible(false);
-            }
+            joinLeaveBtn.setOnAction(e -> {
+                boolean success;
+                if (eventService.isParticipating(event.getId(), currentUserId)) {
+                    success = eventService.leaveEvent(event.getId(), currentUserId);
+                    if (success) {
+                        joinLeaveBtn.setText("Join Event");
+                        joinLeaveBtn.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
+                        // Refresh events list
+                        updateEventsList(new HashMap<>());
+                    }
+                } else {
+                    success = eventService.joinEvent(event.getId(), currentUserId);
+                    if (success) {
+                        joinLeaveBtn.setText("Leave Event");
+                        joinLeaveBtn.setStyle("-fx-background-color: #f44336; -fx-text-fill: white;");
+                        // Refresh events list
+                        updateEventsList(new HashMap<>());
+                    }
+                }
+                // Update participants count
+                int newCount = eventService.getEventParticipants(event.getId()).size();
+                participantsLabel.setText("Participants: " + newCount +
+                        (event.getMaxParticipants() > 0 ? " / " + event.getMaxParticipants() : ""));
+            });
+            actionButtons.getChildren().add(joinLeaveBtn);
         }
-        
-        // Set button actions
-        joinButton.setOnAction(e -> {
-            boolean success = eventService.addParticipant(event.getId(), currentUserId);
-            if (success) {
-                // Refresh events list
-                updateEventsList(new HashMap<>());
-                // Close the dialog
-                Stage stage = (Stage) content.getScene().getWindow();
-                stage.close();
-            }
-        });
-        
-        leaveButton.setOnAction(e -> {
-            boolean success = eventService.removeParticipant(event.getId(), currentUserId);
-            if (success) {
-                // Refresh events list
-                updateEventsList(new HashMap<>());
-                // Close the dialog
-                Stage stage = (Stage) content.getScene().getWindow();
-                stage.close();
-            }
-        });
-        
-        Button closeButton = new Button("Close");
-        closeButton.setStyle("-fx-background-color: #e0e0e0;");
-        closeButton.setOnAction(e -> ((Stage) content.getScene().getWindow()).close());
-        
-        HBox buttonBar = new HBox(10);
-        buttonBar.setAlignment(Pos.CENTER_RIGHT);
-        buttonBar.getChildren().addAll(joinButton, leaveButton, closeButton);
-        
-        content.getChildren().addAll(
-            titleLabel,
-            new Separator(),
-            dateLabel, 
-            locationLabel,
-            new Label("Description:"),
-            descLabel,
-            new Separator(),
-            new Label("Participants:"),
-            participantsLabel,
-            ownerLabel,
-            new Separator(),
-            participantsBox,
-            statusLabel,
-            new Separator(),
-            buttonBar
-        );
-        
-        Scene scene = new Scene(content, 400, 450);
-        Stage dialog = new Stage();
-        dialog.setTitle("Event Details");
-        dialog.initModality(Modality.APPLICATION_MODAL);
-        dialog.initOwner(mainLayout.getScene().getWindow());
+
+        Button closeBtn = new JFXButton("Close");
+        closeBtn.setOnAction(e -> dialog.close());
+        actionButtons.getChildren().add(closeBtn);
+
+        // Add all elements to main pane
+        detailsPane.getChildren().addAll(
+                titleLabel,
+                detailsBox,
+                new Separator(),
+                descriptionTitle,
+                descriptionText,
+                new Separator(),
+                ownerLabel,
+                participantsLabel,
+                participantsBox,
+                new Separator(),
+                actionButtons);
+
+        // Set up scene and show dialog
+        Scene scene = new Scene(detailsPane);
         dialog.setScene(scene);
+
+        // Refresh events list after dialog is closed
+        dialog.setOnHidden(e -> updateEventsList(new HashMap<>()));
+
         dialog.showAndWait();
     }
 
@@ -1020,26 +1196,26 @@ public class App extends Application {
         @Override
         protected void updateItem(Event event, boolean empty) {
             super.updateItem(event, empty);
-            
+
             if (empty || event == null) {
                 setText(null);
                 setGraphic(null);
             } else {
                 VBox content = new VBox(5);
                 content.setPadding(new Insets(5));
-                
+
                 Label titleLabel = new Label(event.getTitle());
                 titleLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 14px;");
-                
-                String dateText = event.getEventDate() != null ? 
-                    event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm")) :
-                    "Date not specified";
+
+                String dateText = event.getEventDate() != null
+                        ? event.getEventDate().format(java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm"))
+                        : "Date not specified";
                 Label dateLabel = new Label("Date: " + dateText);
-                
+
                 Label locationLabel = new Label("Location: " + event.getLocationName());
-                
+
                 content.getChildren().addAll(titleLabel, dateLabel, locationLabel);
-                
+
                 setText(null);
                 setGraphic(content);
             }
@@ -1048,5 +1224,22 @@ public class App extends Application {
 
     public static void main(String[] args) {
         launch();
+    }
+
+    /**
+     * Restore the map view in the content area
+     */
+    private void restoreMapView() {
+        // Clear current content
+        contentArea.getChildren().clear();
+
+        // Recreate map container with filter bar
+        HBox filterBar = createFilterBar();
+        VBox mapContainer = new VBox(10);
+        mapContainer.getChildren().addAll(filterBar, mapView);
+        VBox.setVgrow(mapView, Priority.ALWAYS);
+
+        // Add map container back to content area
+        contentArea.getChildren().add(mapContainer);
     }
 }

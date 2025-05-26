@@ -10,7 +10,8 @@ import com.example.model.Review;
 
 /**
  * Service for event management operations.
- * This class is part of Michał's module for event creation, search, and joining.
+ * This class is part of Michał's module for event creation, search, and
+ * joining.
  */
 public class EventService {
     private final com.example.DatabaseManager dbManager;
@@ -22,26 +23,27 @@ public class EventService {
     /**
      * Create a new event
      *
-     * @param title Event title
-     * @param description Event description
-     * @param sportType Type of sport
-     * @param skillLevel Required skill level
-     * @param creatorId ID of user creating the event
-     * @param locationName Name of location
-     * @param latitude Latitude coordinate
-     * @param longitude Longitude coordinate
-     * @param eventDate Date and time of the event
-     * @param price Price to participate (0 for free)
+     * @param title           Event title
+     * @param description     Event description
+     * @param sportType       Type of sport
+     * @param skillLevel      Required skill level
+     * @param creatorId       ID of user creating the event
+     * @param locationName    Name of location
+     * @param latitude        Latitude coordinate
+     * @param longitude       Longitude coordinate
+     * @param eventDate       Date and time of the event
+     * @param price           Price to participate (0 for free)
      * @param maxParticipants Maximum number of participants (0 for unlimited)
      * @return The created Event if successful, null otherwise
      */
     public Event createEvent(String title, String description, String sportType,
-                           String skillLevel, int creatorId, String locationName,
-                           double latitude, double longitude, LocalDateTime eventDate,
-                           double price, int maxParticipants) {
+            String skillLevel, int creatorId, String locationName,
+            double latitude, double longitude, LocalDateTime eventDate,
+            double price, int maxParticipants) {
         Event event = null;
         String sql = "INSERT INTO events (title, description, sport_type, skill_level, creator_id, location_name, latitude, longitude, event_date, price, max_participants, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)";
-        try (java.sql.PreparedStatement stmt = this.dbManager.getConnection().prepareStatement(sql, java.sql.Statement.RETURN_GENERATED_KEYS)) {
+        try (java.sql.PreparedStatement stmt = this.dbManager.getConnection().prepareStatement(sql,
+                java.sql.Statement.RETURN_GENERATED_KEYS)) {
             stmt.setString(1, title);
             stmt.setString(2, description);
             stmt.setString(3, sportType);
@@ -76,7 +78,7 @@ public class EventService {
                         event.setPrice(price);
                         event.setMaxParticipants(maxParticipants);
                         event.setCreatedAt(java.time.LocalDateTime.now());
-                        
+
                         // Automatically add creator as a participant
                         addParticipant(eventId, creatorId);
                     }
@@ -121,7 +123,7 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
-                    
+
                     // Load participants
                     List<User> participants = getEventParticipants(eventId);
                     event.setParticipants(participants);
@@ -136,42 +138,87 @@ public class EventService {
     /**
      * Update an existing event
      *
-     * @param eventId ID of the event to update
-     * @param title New title (or null for no change)
-     * @param description New description (or null for no change)
-     * @param eventDate New date (or null for no change)
-     * @param locationName New location name (or null for no change)
-     *
-     * @param longitude New longitude (or -1 for no change)
-     * @param price New price (or -1 for no change)
+     * @param eventId         ID of the event to update
+     * @param title           New title (or null for no change)
+     * @param description     New description (or null for no change)
+     * @param eventDate       New date (or null for no change)
+     * @param locationName    New location name (or null for no change)
+     * @param latitude        New latitude (or -1 for no change)
+     * @param longitude       New longitude (or -1 for no change)
+     * @param price           New price (or -1 for no change)
      * @param maxParticipants New max participants (or -1 for no change)
      * @return true if update was successful, false otherwise
      */
     public boolean updateEvent(int eventId, String title, String description,
-                             LocalDateTime eventDate, String locationName,
-                             double latitude, double longitude,
-                             double price, int maxParticipants) {
+            LocalDateTime eventDate, String locationName,
+            double latitude, double longitude,
+            double price, int maxParticipants) {
         StringBuilder sql = new StringBuilder("UPDATE events SET ");
         boolean first = true;
-        if (title != null) { sql.append("title = ?"); first = false; }
-        if (description != null) { if (!first) sql.append(", "); sql.append("description = ?"); first = false; }
-        if (eventDate != null) { if (!first) sql.append(", "); sql.append("event_date = ?"); first = false; }
-        if (locationName != null) { if (!first) sql.append(", "); sql.append("location_name = ?"); first = false; }
-        if (latitude != -1) { if (!first) sql.append(", "); sql.append("latitude = ?"); first = false; }
-        if (longitude != -1) { if (!first) sql.append(", "); sql.append("longitude = ?"); first = false; }
-        if (price != -1) { if (!first) sql.append(", "); sql.append("price = ?"); first = false; }
-        if (maxParticipants != -1) { if (!first) sql.append(", "); sql.append("max_participants = ?"); }
+        if (title != null) {
+            sql.append("title = ?");
+            first = false;
+        }
+        if (description != null) {
+            if (!first)
+                sql.append(", ");
+            sql.append("description = ?");
+            first = false;
+        }
+        if (eventDate != null) {
+            if (!first)
+                sql.append(", ");
+            sql.append("event_date = ?");
+            first = false;
+        }
+        if (locationName != null) {
+            if (!first)
+                sql.append(", ");
+            sql.append("location_name = ?");
+            first = false;
+        }
+        if (latitude != -1) {
+            if (!first)
+                sql.append(", ");
+            sql.append("latitude = ?");
+            first = false;
+        }
+        if (longitude != -1) {
+            if (!first)
+                sql.append(", ");
+            sql.append("longitude = ?");
+            first = false;
+        }
+        if (price != -1) {
+            if (!first)
+                sql.append(", ");
+            sql.append("price = ?");
+            first = false;
+        }
+        if (maxParticipants != -1) {
+            if (!first)
+                sql.append(", ");
+            sql.append("max_participants = ?");
+        }
         sql.append(" WHERE id = ?");
         try (java.sql.PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql.toString())) {
             int idx = 1;
-            if (title != null) stmt.setString(idx++, title);
-            if (description != null) stmt.setString(idx++, description);
-            if (eventDate != null) stmt.setString(idx++, eventDate.toString());
-            if (locationName != null) stmt.setString(idx++, locationName);
-            if (latitude != -1) stmt.setDouble(idx++, latitude);
-            if (longitude != -1) stmt.setDouble(idx++, longitude);
-            if (price != -1) stmt.setDouble(idx++, price);
-            if (maxParticipants != -1) stmt.setInt(idx++, maxParticipants);
+            if (title != null)
+                stmt.setString(idx++, title);
+            if (description != null)
+                stmt.setString(idx++, description);
+            if (eventDate != null)
+                stmt.setString(idx++, eventDate.toString());
+            if (locationName != null)
+                stmt.setString(idx++, locationName);
+            if (latitude != -1)
+                stmt.setDouble(idx++, latitude);
+            if (longitude != -1)
+                stmt.setDouble(idx++, longitude);
+            if (price != -1)
+                stmt.setDouble(idx++, price);
+            if (maxParticipants != -1)
+                stmt.setInt(idx++, maxParticipants);
             stmt.setInt(idx, eventId);
             int affectedRows = stmt.executeUpdate();
             return affectedRows > 0;
@@ -185,7 +232,7 @@ public class EventService {
      * Delete an event
      *
      * @param eventId ID of the event to delete
-     * @param userId ID of the user attempting to delete (must be creator)
+     * @param userId  ID of the user attempting to delete (must be creator)
      * @return true if deletion was successful, false otherwise
      */
     public boolean deleteEvent(int eventId, int userId) {
@@ -195,7 +242,8 @@ public class EventService {
             checkStmt.setInt(1, eventId);
             try (java.sql.ResultSet rs = checkStmt.executeQuery()) {
                 if (rs.next() && rs.getInt("creator_id") == userId) {
-                    try (java.sql.PreparedStatement deleteStmt = dbManager.getConnection().prepareStatement(deleteSql)) {
+                    try (java.sql.PreparedStatement deleteStmt = dbManager.getConnection()
+                            .prepareStatement(deleteSql)) {
                         deleteStmt.setInt(1, eventId);
                         int affectedRows = deleteStmt.executeUpdate();
                         return affectedRows > 0;
@@ -211,7 +259,8 @@ public class EventService {
     /**
      * Search for events based on various criteria
      *
-     * @param filters Map of filter names to values (sportType, skillLevel, maxPrice,
+     * @param filters Map of filter names to values (sportType, skillLevel,
+     *                maxPrice,
      *                locationName, startDate, endDate, etc.)
      * @return List of events matching the criteria
      */
@@ -238,11 +287,21 @@ public class EventService {
             }
             if (filters.containsKey("startDate")) {
                 sql.append(" AND event_date >= ?");
-                params.add(filters.get("startDate").toString());
+                Object startDate = filters.get("startDate");
+                if (startDate instanceof java.time.LocalDateTime) {
+                    params.add(java.sql.Timestamp.valueOf((java.time.LocalDateTime) startDate));
+                } else {
+                    params.add(startDate.toString());
+                }
             }
             if (filters.containsKey("endDate")) {
                 sql.append(" AND event_date <= ?");
-                params.add(filters.get("endDate").toString());
+                Object endDate = filters.get("endDate");
+                if (endDate instanceof java.time.LocalDateTime) {
+                    params.add(java.sql.Timestamp.valueOf((java.time.LocalDateTime) endDate));
+                } else {
+                    params.add(endDate.toString());
+                }
             }
         }
         sql.append(" ORDER BY event_date");
@@ -272,11 +331,11 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
-                    
+
                     // Load participants for each event
                     List<User> participants = getEventParticipants(event.getId());
                     event.setParticipants(participants);
-                    
+
                     events.add(event);
                 }
             }
@@ -289,14 +348,14 @@ public class EventService {
     /**
      * Search for events near a geographic location
      *
-     * @param latitude Center latitude
+     * @param latitude  Center latitude
      * @param longitude Center longitude
-     * @param radiusKm Search radius in kilometers
-     * @param limit Maximum number of results to return
+     * @param radiusKm  Search radius in kilometers
+     * @param limit     Maximum number of results to return
      * @return List of events within the radius
      */
     public List<Event> searchEventsByLocation(double latitude, double longitude,
-                                            double radiusKm, int limit) {
+            double radiusKm, int limit) {
         // TODO: Implement event search by geographic location
         // This will be implemented by Michał
 
@@ -336,11 +395,11 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
-                    
+
                     // Load participants for each event
                     List<User> participants = getEventParticipants(event.getId());
                     event.setParticipants(participants);
-                    
+
                     events.add(event);
                 }
             }
@@ -383,11 +442,11 @@ public class EventService {
                     if (createdAtTs != null) {
                         event.setCreatedAt(createdAtTs.toLocalDateTime());
                     }
-                    
+
                     // Load participants for each event
                     List<User> participants = getEventParticipants(event.getId());
                     event.setParticipants(participants);
-                    
+
                     events.add(event);
                 }
             }
@@ -403,11 +462,10 @@ public class EventService {
         String maxSql = "SELECT max_participants FROM events WHERE id = ?";
         String insertSql = "INSERT INTO participants (user_id, event_id) VALUES (?, ?)";
         try (
-            java.sql.PreparedStatement checkStmt = dbManager.getConnection().prepareStatement(checkSql);
-            java.sql.PreparedStatement countStmt = dbManager.getConnection().prepareStatement(countSql);
-            java.sql.PreparedStatement maxStmt = dbManager.getConnection().prepareStatement(maxSql);
-            java.sql.PreparedStatement insertStmt = dbManager.getConnection().prepareStatement(insertSql)
-        ) {
+                java.sql.PreparedStatement checkStmt = dbManager.getConnection().prepareStatement(checkSql);
+                java.sql.PreparedStatement countStmt = dbManager.getConnection().prepareStatement(countSql);
+                java.sql.PreparedStatement maxStmt = dbManager.getConnection().prepareStatement(maxSql);
+                java.sql.PreparedStatement insertStmt = dbManager.getConnection().prepareStatement(insertSql)) {
             checkStmt.setInt(1, eventId);
             checkStmt.setInt(2, userId);
             try (java.sql.ResultSet rs = checkStmt.executeQuery()) {
@@ -418,12 +476,14 @@ public class EventService {
             countStmt.setInt(1, eventId);
             int participantCount = 0;
             try (java.sql.ResultSet rs = countStmt.executeQuery()) {
-                if (rs.next()) participantCount = rs.getInt("cnt");
+                if (rs.next())
+                    participantCount = rs.getInt("cnt");
             }
             maxStmt.setInt(1, eventId);
             int maxParticipants = 0;
             try (java.sql.ResultSet rs = maxStmt.executeQuery()) {
-                if (rs.next()) maxParticipants = rs.getInt("max_participants");
+                if (rs.next())
+                    maxParticipants = rs.getInt("max_participants");
             }
             if (maxParticipants > 0 && participantCount >= maxParticipants) {
                 return false; // event full
@@ -455,7 +515,7 @@ public class EventService {
      * Add a participant to an event
      *
      * @param eventId The ID of the event
-     * @param userId The ID of the user joining the event
+     * @param userId  The ID of the user joining the event
      * @return true if the user was successfully added as a participant
      */
     public boolean addParticipant(int eventId, int userId) {
@@ -498,7 +558,7 @@ public class EventService {
      * Remove a participant from an event
      *
      * @param eventId The ID of the event
-     * @param userId The ID of the user leaving the event
+     * @param userId  The ID of the user leaving the event
      * @return true if the user was successfully removed as a participant
      */
     public boolean removeParticipant(int eventId, int userId) {
