@@ -474,13 +474,28 @@ public class App extends Application {
             participatingListView.setCellFactory(lv -> new EventListCell());
             participatingTab.setContent(participatingListView);
 
+            // Create a deletion callback that will refresh both lists when an event is deleted
+            EventDetailsController.EventDeletionCallback deletionCallback = eventId -> {
+                // Refresh both lists
+                List<Event> updatedCreatedEvents = eventService.getEventsByCreator(currentUserId);
+                List<Event> updatedParticipatingEvents = eventService.getEventsByParticipant(currentUserId);
+                
+                // Update the UI on the JavaFX thread
+                javafx.application.Platform.runLater(() -> {
+                    createdListView.getItems().clear();
+                    createdListView.getItems().addAll(updatedCreatedEvents);
+                    
+                    participatingListView.getItems().clear();
+                    participatingListView.getItems().addAll(updatedParticipatingEvents);
+                });
+            };
+
             tabPane.getTabs().addAll(createdTab, participatingTab); // Event handler for when an event is clicked
             createdListView.setOnMouseClicked(event -> {
                 if (event.getClickCount() == 2) { // Double click
                     Event selectedEvent = createdListView.getSelectionModel().getSelectedItem();
                     if (selectedEvent != null) {
-                        // Close the My Events dialog first
-                        dialog.close();
+                        // Keep the My Events dialog open - removed dialog.close()
 
                         // Restore map view and focus on event location
                         restoreMapView();
@@ -490,8 +505,8 @@ public class App extends Application {
                                         selectedEvent.getLongitude(),
                                         MapService.DEFAULT_ZOOM_LEVEL));
 
-                        // Show event details
-                        showEventDetails(selectedEvent);
+                        // Show event details with the deletion callback
+                        showEventDetails(selectedEvent, deletionCallback);
                     }
                 }
             });
@@ -511,8 +526,8 @@ public class App extends Application {
                                         selectedEvent.getLongitude(),
                                         MapService.DEFAULT_ZOOM_LEVEL));
 
-                        // Show event details
-                        showEventDetails(selectedEvent);
+                        // Show event details with the deletion callback
+                        showEventDetails(selectedEvent, deletionCallback);
                     }
                 }
             });
@@ -999,6 +1014,16 @@ public class App extends Application {
      * @param event The event to display details for
      */
     private void showEventDetails(Event event) {
+        showEventDetails(event, null);
+    }
+
+    /**
+     * Show event details in a modal dialog with a deletion callback
+     *
+     * @param event The event to display details for
+     * @param deletionCallback Callback to invoke when an event is deleted
+     */
+    private void showEventDetails(Event event, EventDetailsController.EventDeletionCallback deletionCallback) {
         try {
             // Get the resource URL first to validate it exists
             java.net.URL resourceUrl = getClass().getResource("/com/example/view/EventDetails.fxml");
@@ -1010,13 +1035,22 @@ public class App extends Application {
             Parent root = loader.load();
 
             EventDetailsController controller = loader.getController();
+            
             // Set all necessary data before updating UI
+            controller.setUserService(userService); // Set UserService first
             controller.setEventService(eventService);
-            controller.setUserService(userService); // Add UserService
             controller.setReviewService(new com.example.service.ReviewService(dbManager));
             controller.setCurrentUserId(currentUserId);
             controller.setEvent(event); // This should trigger UI update
+            
+            // Set the deletion callback
+            if (deletionCallback != null) {
+                controller.setDeletionCallback(deletionCallback);
+            }
 
+            // Make sure the controller is properly initialized
+            System.out.println("Event details being shown for: " + event.getTitle());
+            
             Stage dialog = new Stage();
             dialog.setTitle("Event Details");
             dialog.initModality(Modality.APPLICATION_MODAL);
@@ -1026,7 +1060,9 @@ public class App extends Application {
             // Refresh events list after dialog is closed
             dialog.setOnHidden(e -> updateEventsList(new HashMap<>()));
 
-            dialog.showAndWait();
+            // Make sure to show the dialog
+            dialog.show();
+            
         } catch (Exception e) {
             showError("Error", "Could not open event details: " + e.getMessage());
             e.printStackTrace();

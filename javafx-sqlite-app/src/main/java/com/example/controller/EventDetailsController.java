@@ -17,6 +17,20 @@ import java.time.format.DateTimeFormatter;
  * Controller for the event details view.
  */
 public class EventDetailsController {
+    /**
+     * Interface for event deletion callback
+     */
+    public interface EventDeletionCallback {
+        void onEventDeleted(int eventId);
+    }
+    
+    private EventDeletionCallback deletionCallback;
+    
+    // Setter for the deletion callback
+    public void setDeletionCallback(EventDeletionCallback callback) {
+        this.deletionCallback = callback;
+    }
+    
     @FXML
     private Label eventNameLabel;
 
@@ -231,6 +245,10 @@ public class EventDetailsController {
                 if (response == javafx.scene.control.ButtonType.OK) {
                     boolean success = eventService.deleteEvent(event.getId(), currentUserId);
                     if (success) {
+                        // Notify deletion callback
+                        if (deletionCallback != null) {
+                            deletionCallback.onEventDeleted(event.getId());
+                        }
                         // Close the dialog after successful deletion
                         closeDialog();
                     } else {
