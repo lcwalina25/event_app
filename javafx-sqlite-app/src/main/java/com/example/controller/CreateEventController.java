@@ -23,6 +23,7 @@ import javafx.stage.Stage;
 import javafx.scene.Scene;
 import javafx.scene.layout.VBox;
 import javafx.scene.control.Button;
+import javafx.util.StringConverter;
 
 import com.example.model.Event;
 import com.jfoenix.controls.JFXButton;
@@ -92,6 +93,26 @@ public class CreateEventController extends BaseController {
         // Setup time spinners
         hourSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 23, 18));
         minuteSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 59, 0, 5));
+        
+        // Format minutes to always show two digits (01, 02, etc.)
+        StringConverter<Integer> minuteConverter = new StringConverter<Integer>() {
+            @Override
+            public String toString(Integer value) {
+                return String.format("%02d", value);
+            }
+            
+            @Override
+            public Integer fromString(String string) {
+                try {
+                    return Integer.parseInt(string);
+                } catch (NumberFormatException e) {
+                    return 0;
+                }
+            }
+        };
+        
+        // Apply the converter to the minute spinner
+        minuteSpinner.getValueFactory().setConverter(minuteConverter);
 
         // Setup max participants spinner
         maxParticipantsSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(1, 100, 10));
