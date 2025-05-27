@@ -16,6 +16,11 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.time.format.DateTimeFormatter;
 
+import javafx.scene.control.MenuButton;
+import javafx.scene.control.MenuItem;
+import javafx.scene.paint.Color;
+import javafx.scene.shape.Circle;
+
 public class NotificationsController {
 
     @FXML
@@ -104,5 +109,34 @@ public class NotificationsController {
         List<Notification> notifications = notificationService.getNotificationsForUser(userId);
         ObservableList<Notification> items = FXCollections.observableArrayList(notifications);
         notificationsList.setItems(items);
+    }
+
+    /**
+     * Static method to update notification badges in the menu.
+     */
+    public static void updateNotificationBadgesStatic(
+            NotificationService notificationService,
+            int currentUserId,
+            String currentUsername,
+            MenuButton userMenu,
+            MenuItem notificationsItem) {
+        if (notificationService != null && currentUserId > 0) {
+            boolean hasUnread = notificationService.getNotificationsForUser(currentUserId)
+                    .stream().anyMatch(n -> !n.isRead());
+            if (hasUnread) {
+                Circle redCircle = new Circle(5, Color.RED);
+                userMenu.setText(currentUsername);
+                userMenu.setGraphic(redCircle);
+                Label notifLabel = new Label("Notifications");
+                notifLabel.setGraphic(new Circle(5, Color.RED));
+                notificationsItem.setGraphic(new Circle(5, Color.RED));
+                notificationsItem.setText("Notifications");
+            } else {
+                userMenu.setText(currentUsername);
+                userMenu.setGraphic(null);
+                notificationsItem.setText("Notifications");
+                notificationsItem.setGraphic(null);
+            }
+        }
     }
 }

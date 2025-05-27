@@ -260,6 +260,19 @@ public class App extends Application {
         topNav.getChildren().addAll(createEventBtn, myEventsBtn, calendarBtn, organizerRatingsBtn, spacer, friendsMenu,
                 userMenu);
 
+        // Show red dot if there are unread notifications
+        NotificationsController.updateNotificationBadgesStatic(
+            notificationService, currentUserId, currentUsername, userMenu, notificationsItem);
+
+        // Refresh badge every second
+        javafx.animation.Timeline badgeTimeline = new javafx.animation.Timeline(
+            new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1),
+                e -> NotificationsController.updateNotificationBadgesStatic(
+                    notificationService, currentUserId, currentUsername, userMenu, notificationsItem))
+        );
+        badgeTimeline.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        badgeTimeline.play();
+
         mainLayout.setTop(topNav);
     }
 
