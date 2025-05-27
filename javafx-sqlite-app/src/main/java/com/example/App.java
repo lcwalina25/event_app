@@ -53,24 +53,6 @@ import javafx.scene.web.WebView;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
-import javafx.stage.Modality;
-
-import com.jfoenix.controls.*;
-
-
-import com.example.controller.LoginController;
-import com.example.controller.RegisterController;
-
-import com.example.service.MapService;
-import com.example.model.Event;
-import com.example.service.EventService;
-import com.example.service.UserService;
-import com.example.controller.CreateEventController;
-
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.ArrayList;
 
 import javafx.scene.Node;
 import com.example.controller.ProfileEditorController;
@@ -502,12 +484,12 @@ public class App extends Application {
                 // Refresh both lists
                 List<Event> updatedCreatedEvents = eventService.getEventsByCreator(currentUserId);
                 List<Event> updatedParticipatingEvents = eventService.getEventsByParticipant(currentUserId);
-                
+
                 // Update the UI on the JavaFX thread
                 javafx.application.Platform.runLater(() -> {
                     createdListView.getItems().clear();
                     createdListView.getItems().addAll(updatedCreatedEvents);
-                    
+
                     participatingListView.getItems().clear();
                     participatingListView.getItems().addAll(updatedParticipatingEvents);
                 });
@@ -1171,14 +1153,14 @@ public class App extends Application {
             Parent root = loader.load();
 
             EventDetailsController controller = loader.getController();
-            
+
             // Set all necessary data before updating UI
             controller.setUserService(userService); // Set UserService first
             controller.setEventService(eventService);
             controller.setReviewService(new com.example.service.ReviewService(dbManager));
             controller.setCurrentUserId(currentUserId);
             controller.setEvent(event); // This should trigger UI update
-            
+
             // Set the deletion callback
             if (deletionCallback != null) {
                 controller.setDeletionCallback(deletionCallback);
@@ -1186,7 +1168,7 @@ public class App extends Application {
 
             // Make sure the controller is properly initialized
             System.out.println("Event details being shown for: " + event.getTitle());
-            
+
             Stage dialog = new Stage();
             dialog.setTitle("Event Details");
             dialog.initModality(Modality.APPLICATION_MODAL);
@@ -1198,7 +1180,7 @@ public class App extends Application {
 
             // Make sure to show the dialog
             dialog.show();
-            
+
         } catch (Exception e) {
             showError("Error", "Could not open event details: " + e.getMessage());
             e.printStackTrace();
