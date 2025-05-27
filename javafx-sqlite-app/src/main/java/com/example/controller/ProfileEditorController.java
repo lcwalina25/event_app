@@ -102,7 +102,7 @@ public class ProfileEditorController extends BaseController {
                     return;
                 }
             }
-            success = userService.updateUserProfile(currentUser.getId(), emailField.getText(), fullNameField.getText(), null);
+            success = userService.updateUserProfile(currentUser.getId(), emailField.getText(), fullNameField.getText());
             if(success) {
                 currentUser.setFullName(fullNameField.getText().trim());
                 currentUser.setEmail(emailField.getText().trim());
