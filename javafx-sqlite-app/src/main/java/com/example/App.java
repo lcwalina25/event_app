@@ -543,12 +543,26 @@ public class App extends Application {
         calendarPane.setPadding(new Insets(20));
         calendarPane.setAlignment(Pos.TOP_CENTER);
 
-        // Calendar header with month navigation
-        HBox monthNavBar = new HBox(15);
-        monthNavBar.setAlignment(Pos.CENTER);
+        // Header with title and home button
+        HBox headerBox = new HBox(10);
+        headerBox.setAlignment(Pos.CENTER_LEFT);
 
         Label titleLabel = new Label("Event Calendar");
         titleLabel.setStyle("-fx-font-size: 24px; -fx-font-weight: bold;");
+
+        // Spacer to push home button to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button homeButton = new JFXButton("🏠 Home");
+        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 14px;");
+        homeButton.setOnAction(e -> restoreMapView());
+
+        headerBox.getChildren().addAll(titleLabel, spacer, homeButton);
+
+        // Calendar header with month navigation
+        HBox monthNavBar = new HBox(15);
+        monthNavBar.setAlignment(Pos.CENTER);
 
         // Month and year selection
         java.time.YearMonth currentYearMonth = java.time.YearMonth.now();
@@ -596,7 +610,7 @@ public class App extends Application {
             updateCalendarGrid(calendarGrid, currentMonth[0]);
         });
 
-        calendarPane.getChildren().addAll(titleLabel, monthNavBar, daysOfWeekHeader, calendarGrid);
+        calendarPane.getChildren().addAll(headerBox, monthNavBar, daysOfWeekHeader, calendarGrid);
 
         contentArea.getChildren().clear();
         contentArea.getChildren().add(calendarPane);
