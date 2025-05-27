@@ -48,7 +48,5 @@
             <Hyperlink fx:id="registerLink" text="Sign up"/>
         </HBox>
 
-        <!-- Additional options -->
-        <Hyperlink text="Forgot password?" alignment="CENTER"/>
     </VBox>
 </VBox>

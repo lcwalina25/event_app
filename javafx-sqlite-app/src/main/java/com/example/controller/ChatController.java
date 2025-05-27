@@ -138,12 +138,12 @@ public class ChatController {
         HBox.setHgrow(spacer, Priority.ALWAYS);
 
         // Home button
-        Button homeButton = new Button("🏠 Home");
-        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 12px;");
-        homeButton.setOnAction(e -> chatStage.close());
+        // Button homeButton = new Button("🏠 Home");
+        // homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 12px;");
+        // homeButton.setOnAction(e -> chatStage.close());
 
-        headerBox.getChildren().addAll(headerLabel, autoRefreshLabel, spacer, homeButton);
-        chatLayout.setTop(headerBox);
+        // headerBox.getChildren().addAll(headerLabel, autoRefreshLabel, spacer, homeButton);
+        // chatLayout.setTop(headerBox);
 
         Scene chatScene = new Scene(chatLayout, 500, 600);
         chatStage.setScene(chatScene);

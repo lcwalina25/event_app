@@ -12,6 +12,8 @@ import com.example.controller.FriendController;
 import com.example.controller.LoginController;
 import com.example.controller.OrganizerRatingController;
 import com.example.controller.RegisterController;
+import com.example.controller.NotificationsController;
+
 import com.example.model.Event;
 import com.example.model.User;
 import com.example.service.ChatService;
@@ -19,6 +21,7 @@ import com.example.service.EventService;
 import com.example.service.FriendService;
 import com.example.service.MapService;
 import com.example.service.UserService;
+import com.example.service.NotificationService;
 import com.jfoenix.controls.JFXButton;
 
 import javafx.application.Application;
@@ -82,6 +85,7 @@ public class App extends Application {
     // Chat and friend services
     private ChatService chatService;
     private FriendService friendService;
+    private NotificationService notificationService;
     private FriendController friendController;
     private ChatController chatController;
 
@@ -122,7 +126,7 @@ public class App extends Application {
      */
     private void showLoginScreen(Stage stage) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/login.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/login.fxml"));
             LoginController controller = new LoginController(
                     dbManager,
                     new LoginController.AuthenticationCallback() {
@@ -158,7 +162,7 @@ public class App extends Application {
      */
     private void showRegisterScreen(Stage stage) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/register.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/register.fxml"));
             RegisterController controller = new RegisterController(
                     dbManager,
                     new RegisterController.RegistrationCallback() {
@@ -983,8 +987,16 @@ public class App extends Application {
      * Show notifications panel
      */
     private void showNotifications() {
-        // TODO: Implement notifications UI
-        // This will be part of Mateusz's module for notifications
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/Notifications.fxml"));
+            Parent root = loader.load();
+            NotificationsController controller = loader.getController();
+            controller.setData(notificationService, currentUserId, v -> restoreMapView());
+            contentArea.getChildren().clear();
+            contentArea.getChildren().add(root);
+        } catch (Exception e) {
+            showError("Error", "Could not load notifications view: " + e.getMessage());
+        }
     }
 
     /**
@@ -1023,7 +1035,7 @@ public class App extends Application {
                 showError("Error", "User not found");
                 return;
             }
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/ProfileEditor.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/ProfileEditor.fxml"));
 
             ProfileEditorController controller = new ProfileEditorController(
                 dbManager,
@@ -1061,7 +1073,8 @@ public class App extends Application {
         userService = new UserService(dbManager);
         chatService = new ChatService(dbManager);
         friendService = new FriendService(dbManager);
-        friendController = new FriendController(friendService);
+        notificationService = new NotificationService(dbManager);
+        friendController = new FriendController(friendService, notificationService);
         chatController = new ChatController(chatService, userService);
 
         // Set up chat opener callback for friend controller

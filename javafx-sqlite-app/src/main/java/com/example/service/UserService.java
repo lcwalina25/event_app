@@ -107,7 +107,7 @@ public class UserService {
     public boolean updateUserProfile(int userId, String email, String fullName) {
         // TODO: Implement user profile update
         // This will be implemented by Mateusz
-        String sql = "UPDATE users SET email = ?, full_name = ?, WHERE id = ?";
+        String sql = "UPDATE users SET email = ?, full_name = ? WHERE id = ?";
         try {
             PreparedStatement stmt = dbConnection.prepareStatement(sql);
             stmt.setString(1, email);
