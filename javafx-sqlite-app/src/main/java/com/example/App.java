@@ -714,8 +714,22 @@ public class App extends Application {
         invitePane.setPadding(new Insets(30));
         invitePane.setAlignment(Pos.TOP_CENTER);
 
+        // Header with title and home button
+        HBox headerBox = new HBox(10);
+        headerBox.setAlignment(Pos.CENTER_LEFT);
+
         Label title = new Label("Invite a Friend");
         title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+        // Spacer to push home button to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button homeButton = new JFXButton("🏠 Home");
+        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 14px;");
+        homeButton.setOnAction(e -> restoreMapView());
+
+        headerBox.getChildren().addAll(title, spacer, homeButton);
 
         TextField usernameField = new TextField();
         usernameField.setPromptText("Enter friend's username");
@@ -762,7 +776,7 @@ public class App extends Application {
             }
         });
 
-        invitePane.getChildren().addAll(title, usernameField, sendBtn, feedback);
+        invitePane.getChildren().addAll(headerBox, usernameField, sendBtn, feedback);
 
         contentArea.getChildren().clear();
         contentArea.getChildren().add(invitePane);
@@ -776,8 +790,22 @@ public class App extends Application {
         friendsPane.setPadding(new Insets(30));
         friendsPane.setAlignment(Pos.TOP_CENTER);
 
+        // Header with title and home button
+        HBox headerBox = new HBox(10);
+        headerBox.setAlignment(Pos.CENTER_LEFT);
+
         Label title = new Label("Your Friends");
         title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+        // Spacer to push home button to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button homeButton = new JFXButton("🏠 Home");
+        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 14px;");
+        homeButton.setOnAction(e -> restoreMapView());
+
+        headerBox.getChildren().addAll(title, spacer, homeButton);
 
         VBox friendsListContainer = new VBox(10);
         friendsListContainer.setPrefWidth(400);
@@ -785,7 +813,7 @@ public class App extends Application {
         // Załaduj dane z kontrolera
         friendController.loadFriendsList(friendsListContainer, currentUserId);
 
-        friendsPane.getChildren().addAll(title, friendsListContainer);
+        friendsPane.getChildren().addAll(headerBox, friendsListContainer);
         contentArea.getChildren().clear();
         contentArea.getChildren().add(friendsPane);
     }
@@ -798,8 +826,22 @@ public class App extends Application {
         chatPane.setPadding(new Insets(30));
         chatPane.setAlignment(Pos.TOP_CENTER);
 
+        // Header with title and home button
+        HBox headerBox = new HBox(10);
+        headerBox.setAlignment(Pos.CENTER_LEFT);
+
         Label title = new Label("Chat");
         title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+        // Spacer to push home button to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button homeButton = new JFXButton("🏠 Home");
+        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 14px;");
+        homeButton.setOnAction(e -> restoreMapView());
+
+        headerBox.getChildren().addAll(title, spacer, homeButton);
 
         // 🔹 Sekcja: Ostatnie rozmowy
         Label recentLabel = new Label("Recent Conversations:");
@@ -865,19 +907,32 @@ public class App extends Application {
         VBox newChatBox = new VBox(10, newChatLabel, userInput, startChatBtn, feedback);
         newChatBox.setAlignment(Pos.CENTER);
 
-        chatPane.getChildren().addAll(title, recentLabel, recentList, newChatBox);
+        chatPane.getChildren().addAll(headerBox, recentLabel, recentList, newChatBox);
         contentArea.getChildren().clear();
         contentArea.getChildren().add(chatPane);
     }
 
     private void showPendingRequests() {
-
         VBox requestPane = new VBox(15);
         requestPane.setPadding(new Insets(30));
         requestPane.setAlignment(Pos.TOP_CENTER);
 
+        // Header with title and home button
+        HBox headerBox = new HBox(10);
+        headerBox.setAlignment(Pos.CENTER_LEFT);
+
         Label title = new Label("Friend Requests");
         title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold;");
+
+        // Spacer to push home button to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button homeButton = new JFXButton("🏠 Home");
+        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 14px;");
+        homeButton.setOnAction(e -> restoreMapView());
+
+        headerBox.getChildren().addAll(title, spacer, homeButton);
 
         VBox listContainer = new VBox(10);
         listContainer.setPrefWidth(400);
@@ -885,7 +940,7 @@ public class App extends Application {
         // Załaduj dane przez kontroler
         friendController.loadPendingRequests(listContainer, currentUserId);
 
-        requestPane.getChildren().addAll(title, listContainer);
+        requestPane.getChildren().addAll(headerBox, listContainer);
         contentArea.getChildren().clear();
         contentArea.getChildren().add(requestPane);
     }

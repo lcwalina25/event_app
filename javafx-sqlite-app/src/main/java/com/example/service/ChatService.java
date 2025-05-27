@@ -27,7 +27,7 @@ public class ChatService {
     }
 
     /**
-     * Helper method to parse datetime from database
+     * Helper method to parse datetime from database - NEVER returns current time for old messages
      */
     private LocalDateTime parseDateTime(String dateTimeStr) {
         if (dateTimeStr == null) {
@@ -45,8 +45,20 @@ public class ChatService {
                     // Try parsing with milliseconds
                     return LocalDateTime.parse(dateTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS"));
                 } catch (Exception e3) {
-                    System.err.println("Could not parse datetime: " + dateTimeStr);
-                    return LocalDateTime.now();
+                    try {
+                        // Try parsing with T separator
+                        return LocalDateTime.parse(dateTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss"));
+                    } catch (Exception e4) {
+                        try {
+                            // Try parsing with T separator and milliseconds
+                            return LocalDateTime.parse(dateTimeStr, DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS"));
+                        } catch (Exception e5) {
+                            // If all parsing fails, use a very old date to preserve message order
+                            // This ensures old messages don't jump to current time
+                            System.err.println("Could not parse datetime: " + dateTimeStr + " - using fallback date");
+                            return LocalDateTime.of(2020, 1, 1, 0, 0, 0);
+                        }
+                    }
                 }
             }
         }
@@ -86,6 +98,7 @@ public class ChatService {
                         int id = keys.getInt(1);
                         Message msg = new Message(senderId, receiverId, content);
                         msg.setId(id);
+                        msg.setSentAt(LocalDateTime.now()); // Set current time for new messages
                         return msg;
                     }
                 }
@@ -130,6 +143,7 @@ public class ChatService {
                 int id = keys.getInt(1);
                 Message msg = new Message(senderId, null, eventId, content);
                 msg.setId(id);
+                msg.setSentAt(LocalDateTime.now()); // Set current time for new messages
                 return msg;
             }
 
@@ -182,18 +196,26 @@ public class ChatService {
                         rs.getString("content"));
                 msg.setId(rs.getInt("id"));
 
-                // Handle different timestamp formats
+                // Handle different timestamp formats - NEVER use current time for existing messages
                 try {
                     if (rs.getTimestamp("sent_at") != null) {
                         msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
                     } else {
-                        // Try parsing as string
+                        // Try parsing as string - but don't use current time if it fails
                         String sentAtStr = rs.getString("sent_at");
-                        msg.setSentAt(parseDateTime(sentAtStr));
+                        LocalDateTime parsedTime = parseDateTime(sentAtStr);
+                        if (parsedTime != null) {
+                            msg.setSentAt(parsedTime);
+                        } else {
+                            // Use a very old date to preserve order
+                            msg.setSentAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
+                            System.err.println("Warning: Could not parse timestamp for message ID " + rs.getInt("id"));
+                        }
                     }
                 } catch (Exception e) {
-                    System.err.println("Error parsing sent_at timestamp: " + e.getMessage());
-                    msg.setSentAt(LocalDateTime.now());
+                    // Use a very old date to preserve order, never current time
+                    System.err.println("Error parsing sent_at timestamp for message ID " + rs.getInt("id") + ": " + e.getMessage());
+                    msg.setSentAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
                 }
 
                 try {
@@ -248,17 +270,23 @@ public class ChatService {
                         rs.getString("content"));
                 msg.setId(rs.getInt("id"));
 
-                // Handle different timestamp formats
+                // Handle different timestamp formats - NEVER use current time for existing messages
                 try {
                     if (rs.getTimestamp("sent_at") != null) {
                         msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
                     } else {
                         String sentAtStr = rs.getString("sent_at");
-                        msg.setSentAt(parseDateTime(sentAtStr));
+                        LocalDateTime parsedTime = parseDateTime(sentAtStr);
+                        if (parsedTime != null) {
+                            msg.setSentAt(parsedTime);
+                        } else {
+                            msg.setSentAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
+                            System.err.println("Warning: Could not parse timestamp for message ID " + rs.getInt("id"));
+                        }
                     }
                 } catch (Exception e) {
-                    System.err.println("Error parsing sent_at timestamp: " + e.getMessage());
-                    msg.setSentAt(LocalDateTime.now());
+                    System.err.println("Error parsing sent_at timestamp for message ID " + rs.getInt("id") + ": " + e.getMessage());
+                    msg.setSentAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
                 }
 
                 try {
@@ -393,8 +421,8 @@ public class ChatService {
                         user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
                     }
                 } catch (Exception e) {
-                    // Handle timestamp parsing error
-                    user.setCreatedAt(LocalDateTime.now());
+                    // Handle timestamp parsing error - use a reasonable default
+                    user.setCreatedAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
                 }
 
                 recentUsers.add(user);
@@ -472,10 +500,15 @@ public class ChatService {
                         msg.setSentAt(rs.getTimestamp("sent_at").toLocalDateTime());
                     } else {
                         String sentAtStr = rs.getString("sent_at");
-                        msg.setSentAt(parseDateTime(sentAtStr));
+                        LocalDateTime parsedTime = parseDateTime(sentAtStr);
+                        if (parsedTime != null) {
+                            msg.setSentAt(parsedTime);
+                        } else {
+                            msg.setSentAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
+                        }
                     }
                 } catch (Exception e) {
-                    msg.setSentAt(LocalDateTime.now());
+                    msg.setSentAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
                 }
 
                 try {
@@ -541,9 +574,9 @@ public class ChatService {
                         e.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
                     }
                 } catch (Exception ex) {
-                    // Handle timestamp parsing errors
-                    e.setEventDate(LocalDateTime.now());
-                    e.setCreatedAt(LocalDateTime.now());
+                    // Handle timestamp parsing errors - use reasonable defaults
+                    e.setEventDate(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
+                    e.setCreatedAt(LocalDateTime.of(2020, 1, 1, 0, 0, 0));
                 }
 
                 e.setPrice(rs.getDouble("price"));

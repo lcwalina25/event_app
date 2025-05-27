@@ -46,27 +46,34 @@ public class FriendController {
         container.getChildren().clear();
         List<User> friends = friendService.getFriends(userId);
 
-        for (User u : friends) {
-            Label name = new Label(u.getUsername());
+        if (friends.isEmpty()) {
+            // Add empty state message
+            Label emptyLabel = new Label("You don't have any friends yet.\nStart by sending friend requests!");
+            emptyLabel.setStyle("-fx-text-fill: #666; -fx-font-style: italic; -fx-font-size: 14px; -fx-padding: 20px; -fx-text-alignment: center;");
+            container.getChildren().add(emptyLabel);
+        } else {
+            for (User u : friends) {
+                Label name = new Label(u.getUsername());
 
-            Button removeBtn = new Button("Remove");
-            removeBtn.setOnAction(e -> {
-                boolean removed = friendService.removeFriend(userId, u.getId());
-                if (removed) loadFriendsList(container, userId);
-            });
+                Button removeBtn = new Button("Remove");
+                removeBtn.setOnAction(e -> {
+                    boolean removed = friendService.removeFriend(userId, u.getId());
+                    if (removed) loadFriendsList(container, userId);
+                });
 
-            Button messageBtn = new Button("Message");
-            messageBtn.setOnAction(e -> {
-                if (chatOpener != null) {
-                    chatOpener.accept(userId, u);
-                } else {
-                    // Fallback to console output
-                    System.out.println("Chat with " + u.getUsername());
-                }
-            });
+                Button messageBtn = new Button("Message");
+                messageBtn.setOnAction(e -> {
+                    if (chatOpener != null) {
+                        chatOpener.accept(userId, u);
+                    } else {
+                        // Fallback to console output
+                        System.out.println("Chat with " + u.getUsername());
+                    }
+                });
 
-            HBox row = new HBox(10, name, messageBtn, removeBtn);
-            container.getChildren().add(row);
+                HBox row = new HBox(10, name, messageBtn, removeBtn);
+                container.getChildren().add(row);
+            }
         }
     }
 
@@ -77,23 +84,30 @@ public class FriendController {
         container.getChildren().clear();
         List<User> requests = friendService.getPendingRequests(userId);
 
-        for (User u : requests) {
-            Label name = new Label(u.getUsername());
+        if (requests.isEmpty()) {
+            // Add empty state message
+            Label emptyLabel = new Label("No pending friend requests");
+            emptyLabel.setStyle("-fx-text-fill: #666; -fx-font-style: italic; -fx-font-size: 14px; -fx-padding: 20px;");
+            container.getChildren().add(emptyLabel);
+        } else {
+            for (User u : requests) {
+                Label name = new Label(u.getUsername());
 
-            Button acceptBtn = new Button("Accept");
-            acceptBtn.setOnAction(e -> {
-                friendService.acceptFriendRequest(userId, u.getId());
-                loadPendingRequests(container, userId);
-            });
+                Button acceptBtn = new Button("Accept");
+                acceptBtn.setOnAction(e -> {
+                    friendService.acceptFriendRequest(userId, u.getId());
+                    loadPendingRequests(container, userId);
+                });
 
-            Button rejectBtn = new Button("Reject");
-            rejectBtn.setOnAction(e -> {
-                friendService.rejectFriendRequest(userId, u.getId());
-                loadPendingRequests(container, userId);
-            });
+                Button rejectBtn = new Button("Reject");
+                rejectBtn.setOnAction(e -> {
+                    friendService.rejectFriendRequest(userId, u.getId());
+                    loadPendingRequests(container, userId);
+                });
 
-            HBox row = new HBox(10, name, acceptBtn, rejectBtn);
-            container.getChildren().add(row);
+                HBox row = new HBox(10, name, acceptBtn, rejectBtn);
+                container.getChildren().add(row);
+            }
         }
     }
 

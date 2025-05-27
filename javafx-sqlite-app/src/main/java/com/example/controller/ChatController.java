@@ -84,6 +84,9 @@ public class ChatController {
         // Load existing messages
         loadMessages(currentUserId, targetUser.getId(), messagesContainer, messagesScrollPane);
 
+        // Mark messages as read when opening chat
+        markMessagesAsRead(currentUserId, targetUser.getId());
+
         // Send message action
         Runnable sendMessage = () -> {
             String content = messageInput.getText().trim();
@@ -100,15 +103,46 @@ public class ChatController {
         sendButton.setOnAction(e -> sendMessage.run());
         messageInput.setOnAction(e -> sendMessage.run());
 
-        // Refresh button
-        Button refreshButton = new Button("Refresh");
-        refreshButton.setStyle("-fx-background-color: #4CAF50; -fx-text-fill: white;");
-        refreshButton.setOnAction(e -> loadMessages(currentUserId, targetUser.getId(), messagesContainer, messagesScrollPane));
+        // Auto-refresh every 5 seconds
+        Thread autoRefreshThread = new Thread(() -> {
+            while (!Thread.currentThread().isInterrupted()) {
+                try {
+                    Thread.sleep(5000); // 5 seconds
+                    Platform.runLater(() -> {
+                        if (chatStage.isShowing()) {
+                            loadMessages(currentUserId, targetUser.getId(), messagesContainer, messagesScrollPane);
+                        }
+                    });
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+            }
+        });
+        autoRefreshThread.setDaemon(true);
+        autoRefreshThread.start();
 
-        // Add refresh button to header
+        // Stop auto-refresh when window is closed
+        chatStage.setOnHidden(e -> autoRefreshThread.interrupt());
+
+        // Add header with auto-refresh indicator
         HBox headerBox = new HBox(10);
         headerBox.setAlignment(Pos.CENTER_LEFT);
-        headerBox.getChildren().addAll(headerLabel, refreshButton);
+
+        // Auto-refresh indicator
+        Label autoRefreshLabel = new Label("🔄 Auto-refresh: ON");
+        autoRefreshLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #4CAF50;");
+
+        // Add spacer to push home button to the right
+        javafx.scene.layout.Region spacer = new javafx.scene.layout.Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        // Home button
+        Button homeButton = new Button("🏠 Home");
+        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 12px;");
+        homeButton.setOnAction(e -> chatStage.close());
+
+        headerBox.getChildren().addAll(headerLabel, autoRefreshLabel, spacer, homeButton);
         chatLayout.setTop(headerBox);
 
         Scene chatScene = new Scene(chatLayout, 500, 600);
@@ -178,18 +212,45 @@ public class ChatController {
             messageBox.setAlignment(Pos.CENTER_LEFT);
         }
 
-        // Timestamp
+        // Timestamp and read status
+        HBox statusBox = new HBox(5);
         Label timeLabel = new Label(message.getSentAt().format(timeFormatter));
         timeLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #666;");
 
+        // Add read indicator for own messages
         if (isOwnMessage) {
-            timeLabel.setAlignment(Pos.CENTER_RIGHT);
+            Label readIndicator = new Label(message.isRead() ? "✓✓" : "✓");
+            readIndicator.setStyle("-fx-font-size: 10px; -fx-text-fill: " +
+                (message.isRead() ? "#4CAF50" : "#999") + ";");
+            statusBox.getChildren().addAll(timeLabel, readIndicator);
+            statusBox.setAlignment(Pos.CENTER_RIGHT);
         } else {
-            timeLabel.setAlignment(Pos.CENTER_LEFT);
+            statusBox.getChildren().add(timeLabel);
+            statusBox.setAlignment(Pos.CENTER_LEFT);
         }
 
-        messageBox.getChildren().addAll(contentLabel, timeLabel);
+        messageBox.getChildren().addAll(contentLabel, statusBox);
         return messageBox;
+    }
+
+    /**
+     * Mark messages as read for the current user
+     */
+    private void markMessagesAsRead(int currentUserId, int targetUserId) {
+        // Get unread messages from target user to current user
+        List<Message> messages = chatService.getDirectMessages(currentUserId, targetUserId, 50, 0);
+        List<Integer> unreadMessageIds = new java.util.ArrayList<>();
+
+        for (Message message : messages) {
+            // Mark messages sent by target user (received by current user) as read
+            if (message.getSenderId() == targetUserId && !message.isRead()) {
+                unreadMessageIds.add(message.getId());
+            }
+        }
+
+        if (!unreadMessageIds.isEmpty()) {
+            chatService.markMessagesAsRead(unreadMessageIds, currentUserId);
+        }
     }
 
     /**
