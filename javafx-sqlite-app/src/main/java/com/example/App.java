@@ -53,6 +53,28 @@ import javafx.scene.web.WebView;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+import javafx.stage.Modality;
+
+import com.jfoenix.controls.*;
+
+
+import com.example.controller.LoginController;
+import com.example.controller.RegisterController;
+
+import com.example.service.MapService;
+import com.example.model.Event;
+import com.example.service.EventService;
+import com.example.service.UserService;
+import com.example.controller.CreateEventController;
+
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.ArrayList;
+
+import javafx.scene.Node;
+import com.example.controller.ProfileEditorController;
+
 /**
  * Sports Events Organizer Application
  */
@@ -63,11 +85,11 @@ public class App extends Application {
     // Event service
     private EventService eventService;
 
-    // Map service
-    private MapService mapService;
-
     // User service
     private UserService userService;
+
+    // Map service
+    private MapService mapService;
 
     // UI components
     private BorderPane mainLayout;
@@ -93,6 +115,7 @@ public class App extends Application {
     public void start(Stage stage) {
         dbManager = new DatabaseManager();
         eventService = new EventService(dbManager);
+        userService = new UserService(dbManager);
         mapService = new MapService();
         userService = new UserService(dbManager);
         try {
@@ -1009,9 +1032,45 @@ public class App extends Application {
      * Display user profile editing form
      */
     private void showProfileEditor() {
-        // TODO: Implement profile editing UI
-        // This will be part of Mateusz's module for user profile management
+        try{
+            Node currentContent = mainLayout.getCenter();
+            Node currentNode = mainLayout.getCenter();
+            com.example.model.User currentUser = userService.getUserById(currentUserId);
+
+            if(currentUser == null){
+                showError("Error", "User not found");
+                return;
+            }
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/ProfileEditor.fxml"));
+
+            ProfileEditorController controller = new ProfileEditorController(
+                dbManager,
+                currentUser,
+                new ProfileEditorController.ProfileUpdateCallback() {
+                    @Override
+                    public void onProfileUpdated(com.example.model.User updatedUser) {
+                        currentUsername = updatedUser.getUsername();
+
+                        showSuccessAlert("Profile Updated", "Your profile has been updated successfully.");
+
+                        mainLayout.setCenter(currentNode);
+                    }
+                    @Override
+                    public void onCancel() {
+                        mainLayout.setCenter(currentContent);
+                    }
+                }
+            );
+            loader.setController(controller);
+
+            Parent profileEditor = loader.load();
+
+            mainLayout.setCenter(profileEditor);
+            } catch (Exception e) {
+                showError("Error", "Could not open profile editor: " + e.getMessage());
+            }
     }
+
 
     /**
      * Initialize all services needed for the application
@@ -1071,6 +1130,14 @@ public class App extends Application {
      */
     private void showError(String title, String message) {
         Alert alert = new Alert(Alert.AlertType.ERROR);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
+    private void showSuccessAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
         alert.setTitle(title);
         alert.setHeaderText(null);
         alert.setContentText(message);

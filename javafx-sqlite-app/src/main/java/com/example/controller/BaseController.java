@@ -42,8 +42,8 @@ public abstract class BaseController {
     /**
      * Initialize all service objects
      */
-    protected void initializeServices() {
-        userService = new UserService();
+    private void initializeServices() {
+        userService = new UserService(dbManager);
         eventService = new EventService(dbManager);
         mapService = new MapService();
         chatService = new ChatService(dbManager);
@@ -52,7 +52,7 @@ public abstract class BaseController {
 
     /**
      * Get the database manager
-     * 
+     *
      * @return DatabaseManager instance
      */
     protected DatabaseManager getDatabaseManager() {
