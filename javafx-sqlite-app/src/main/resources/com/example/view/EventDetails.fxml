@@ -44,7 +44,9 @@
         <Button fx:id="rateOrganizerButton" text="Rate Organizer" onAction="#rateOrganizer" style="-fx-background-color: #FF9800; -fx-text-fill: white;" visible="false" />
         <Button fx:id="deleteButton" text="Delete Event" onAction="#deleteEvent" style="-fx-background-color: #dc3545; -fx-text-fill: white;" visible="false" />
         <Button fx:id="joinButton" text="Join Event" onAction="#joinEvent" style="-fx-background-color: #2196F3; -fx-text-fill: white;" visible="false" />
-        <Button fx:id="leaveButton" text="Leave Event" onAction="#leaveEvent" style="-fx-background-color: #FF5722; -fx-text-fill: white;" visible="false" />
-        <Button text="Close" onAction="#closeDialog" style="-fx-background-color: #e0e0e0;" />
+        <Button fx:id="leaveButton" text="Leave Event" onAction="#leaveEvent" 
+            style="-fx-background-color: #FF5722;" visible="false" />
+        <Button text="Close" onAction="#closeDialog" minWidth="100" prefWidth="100" 
+            style="-fx-background-color: #757575; -fx-text-fill: white; -fx-font-size: 14px;" />
     </HBox>
 </VBox>
