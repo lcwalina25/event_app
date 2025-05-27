@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.text.*?>
+
+<VBox xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1" fx:controller="com.example.controller.RatingDialogController">
+   <children>
+      <VBox spacing="20.0" style="-fx-padding: 20;">
+         <children>
+            <Label fx:id="eventNameLabel" style="-fx-font-size: 16px; -fx-font-weight: bold;" text="Rate Event" />
+
+            <Separator />
+
+            <!-- Rating Section -->
+            <VBox spacing="10.0">
+               <children>
+                  <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="How would you rate this event?" />
+
+                  <HBox alignment="CENTER_LEFT" spacing="10.0">
+                     <children>
+                        <!-- ToggleGroup removed from FXML, will be set in controller -->
+                        <ToggleButton fx:id="star1" text="⭐" style="-fx-font-size: 24px;" />
+                        <ToggleButton fx:id="star2" text="⭐" style="-fx-font-size: 24px;" />
+                        <ToggleButton fx:id="star3" text="⭐" style="-fx-font-size: 24px;" />
+                        <ToggleButton fx:id="star4" text="⭐" style="-fx-font-size: 24px;" />
+                        <ToggleButton fx:id="star5" text="⭐" style="-fx-font-size: 24px;" />
+                     </children>
+                  </HBox>
+
+                  <Label style="-fx-font-size: 12px; -fx-text-fill: #666;" text="Click on a star to rate (1-5 stars)" />
+               </children>
+            </VBox>
+
+            <Separator />
+
+            <!-- Comment Section -->
+            <VBox spacing="10.0">
+               <children>
+                  <Label style="-fx-font-size: 14px; -fx-font-weight: bold;" text="Leave a comment (optional):" />
+                  <TextArea fx:id="commentTextArea" prefHeight="100.0" prefWidth="400.0" promptText="Share your experience with this event..." wrapText="true" />
+               </children>
+            </VBox>
+
+            <Separator />
+
+            <!-- Buttons -->
+            <HBox alignment="CENTER_RIGHT" spacing="10.0">
+               <children>
+                  <Button fx:id="cancelButton" onAction="#handleCancel" style="-fx-background-color: #e0e0e0;" text="Cancel" />
+                  <Button fx:id="submitButton" onAction="#handleSubmit" style="-fx-background-color: #4CAF50; -fx-text-fill: white;" text="Submit Review" />
+               </children>
+            </HBox>
+         </children>
+      </VBox>
+   </children>
+</VBox>
