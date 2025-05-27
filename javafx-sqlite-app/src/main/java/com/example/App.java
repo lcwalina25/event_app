@@ -10,6 +10,7 @@ import com.example.controller.CreateEventController;
 import com.example.controller.EventDetailsController;
 import com.example.controller.FriendController;
 import com.example.controller.LoginController;
+import com.example.controller.OrganizerRatingController;
 import com.example.controller.RegisterController;
 import com.example.model.Event;
 import com.example.model.User;
@@ -212,11 +213,13 @@ public class App extends Application {
         Button createEventBtn = new JFXButton("Create Event");
         Button myEventsBtn = new JFXButton("My Events");
         Button calendarBtn = new JFXButton("Calendar");
+        Button organizerRatingsBtn = new JFXButton("Organizer Ratings");
 
         // Add event handlers for buttons
         createEventBtn.setOnAction(e -> showCreateEventForm());
         myEventsBtn.setOnAction(e -> showMyEvents());
         calendarBtn.setOnAction(e -> showCalendar());
+        organizerRatingsBtn.setOnAction(e -> showOrganizerRatings());
 
         // Friends section
         MenuItem inviteFriendItem = new MenuItem("Invite Friend");
@@ -243,10 +246,10 @@ public class App extends Application {
         chatItem.setOnAction(e -> showChat());
         invitationsItem.setOnAction(e -> showPendingRequests());
         logoutItem.setOnAction(e -> logout());
-
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        topNav.getChildren().addAll(createEventBtn, myEventsBtn, calendarBtn, spacer, friendsMenu, userMenu);
+        topNav.getChildren().addAll(createEventBtn, myEventsBtn, calendarBtn, organizerRatingsBtn, spacer, friendsMenu,
+                userMenu);
 
         mainLayout.setTop(topNav);
     }
@@ -896,6 +899,29 @@ public class App extends Application {
     }
 
     /**
+     * Show organizer ratings interface
+     */
+    private void showOrganizerRatings() {
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/OrganizerRating.fxml"));
+            Parent root = loader.load();
+
+            OrganizerRatingController controller = loader.getController();
+            controller.setCurrentUserId(currentUserId);
+
+            Stage dialog = new Stage();
+            dialog.setTitle("Organizer Ratings");
+            dialog.initModality(Modality.APPLICATION_MODAL);
+            dialog.initOwner(mainLayout.getScene().getWindow());
+            dialog.setScene(new Scene(root));
+            dialog.showAndWait();
+        } catch (Exception e) {
+            showError("Error", "Could not open organizer ratings: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    /**
      * Display user profile editing form
      */
     private void showProfileEditor() {
@@ -987,6 +1013,7 @@ public class App extends Application {
             // Set all necessary data before updating UI
             controller.setEventService(eventService);
             controller.setUserService(userService); // Add UserService
+            controller.setReviewService(new com.example.service.ReviewService(dbManager));
             controller.setCurrentUserId(currentUserId);
             controller.setEvent(event); // This should trigger UI update
 
