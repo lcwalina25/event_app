@@ -93,14 +93,14 @@ public class CreateEventController extends BaseController {
         // Setup time spinners
         hourSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 23, 18));
         minuteSpinner.setValueFactory(new SpinnerValueFactory.IntegerSpinnerValueFactory(0, 59, 0, 5));
-        
+
         // Format minutes to always show two digits (01, 02, etc.)
         StringConverter<Integer> minuteConverter = new StringConverter<Integer>() {
             @Override
             public String toString(Integer value) {
                 return String.format("%02d", value);
             }
-            
+
             @Override
             public Integer fromString(String string) {
                 try {
@@ -110,7 +110,7 @@ public class CreateEventController extends BaseController {
                 }
             }
         };
-        
+
         // Apply the converter to the minute spinner
         minuteSpinner.getValueFactory().setConverter(minuteConverter);
 
@@ -173,8 +173,6 @@ public class CreateEventController extends BaseController {
             double price = priceSlider.getValue();
             int maxParticipants = maxParticipantsSpinner.getValue();
 
-            // TODO: Implement geocoding to get coordinates from location
-            // This will be implemented by Michał with help from Dominik's map module
             double latitude = selectedLatitude;
             double longitude = selectedLongitude;
 

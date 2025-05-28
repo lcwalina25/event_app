@@ -192,6 +192,4 @@ public class Message {
 
 
 
-    // TODO: Implement additional methods for message management
-    // This will be part of Łukasz's module
 }

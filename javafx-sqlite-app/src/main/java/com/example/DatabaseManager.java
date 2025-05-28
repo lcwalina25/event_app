@@ -121,8 +121,6 @@ public class DatabaseManager {
      * Inserts sample data into the tables
      */
     public void insertSampleData() throws SQLException {
-        // TODO: Implement sample data insertion for the sports events app
-        // This will be implemented later to add test users, events, etc.
     }
 
     /**
@@ -181,9 +179,6 @@ public class DatabaseManager {
         // the database
 
         List<String> events = new ArrayList<>();
-
-        // TODO: Implement actual filtering logic
-        // This is where the map integration and search filters would be implemented
 
         return events;
     }

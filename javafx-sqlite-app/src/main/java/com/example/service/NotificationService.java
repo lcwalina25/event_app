@@ -2,8 +2,7 @@ package com.example.service;
 
 import com.example.DatabaseManager;
 import com.example.model.Notification;
-import com.example.model.User;
-import com.example.model.Event;
+
 
 import java.sql.*;
 import java.time.LocalDateTime;

@@ -400,8 +400,6 @@ public class App extends Application {
             }
         });
 
-        // TODO: Implement proper event items with details, join buttons etc.
-        // This will be part of Michał's module for event listing and joining
 
         sidebar.getChildren().addAll(sidebarTitle, eventsList);
         mainLayout.setRight(sidebar);

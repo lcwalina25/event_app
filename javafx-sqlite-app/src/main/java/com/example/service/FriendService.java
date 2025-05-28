@@ -50,7 +50,6 @@ public class FriendService {
                 user.setUsername(rs.getString("username"));
                 user.setEmail(rs.getString("email"));
                 user.setFullName(rs.getString("full_name"));
-                user.setProfilePicture(rs.getString("profile_picture"));
                 user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
                 return user;
             } else {
@@ -246,7 +245,6 @@ public class FriendService {
                 user.setUsername(rs.getString("username"));
                 user.setEmail(rs.getString("email"));
                 user.setFullName(rs.getString("full_name"));
-                user.setProfilePicture(rs.getString("profile_picture"));
                 user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
 
                 friends.add(user);
@@ -282,7 +280,6 @@ public class FriendService {
                 user.setUsername(rs.getString("username"));
                 user.setEmail(rs.getString("email"));
                 user.setFullName(rs.getString("full_name"));
-                user.setProfilePicture(rs.getString("profile_picture"));
                 user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
 
                 pending.add(user);
@@ -318,7 +315,6 @@ public class FriendService {
                 user.setUsername(rs.getString("username"));
                 user.setEmail(rs.getString("email"));
                 user.setFullName(rs.getString("full_name"));
-                user.setProfilePicture(rs.getString("profile_picture"));
                 user.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
 
                 sent.add(user);

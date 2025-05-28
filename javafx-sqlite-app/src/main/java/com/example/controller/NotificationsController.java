@@ -101,7 +101,6 @@ public class NotificationsController {
      */
     private void openInvitationsWindow() {
         System.out.println("Open invitations window");
-        // TODO: Implement actual navigation to invitations window
     }
 
     private void loadNotifications() {

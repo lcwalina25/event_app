@@ -414,7 +414,6 @@ public class ChatService {
                 user.setUsername(rs.getString("username"));
                 user.setFullName(rs.getString("full_name"));
                 user.setEmail(rs.getString("email"));
-                user.setProfilePicture(rs.getString("profile_picture"));
 
                 try {
                     if (rs.getTimestamp("created_at") != null) {
@@ -591,28 +590,5 @@ public class ChatService {
         }
 
         return events;
-    }
-
-    /**
-     * Establish WebSocket connection for real-time messaging
-     *
-     * @param userId ID of the user
-     * @return Connection success status
-     */
-    public boolean connectWebSocket(int userId) {
-        // TODO: Implement WebSocket connection for real-time messaging
-        // This could be implemented by Łukasz using Tyrus WebSocket client
-
-        return false; // Placeholder return
-    }
-
-    /**
-     * Close WebSocket connection
-     *
-     * @param userId ID of the user
-     */
-    public void disconnectWebSocket(int userId) {
-        // TODO: Implement WebSocket disconnection
-        // This could be implemented by Łukasz
     }
 }

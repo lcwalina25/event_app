@@ -286,13 +286,17 @@ public class EventService {
                 params.add("%" + filters.get("locationName") + "%");
             }
             if (filters.containsKey("startDate")) {
-                sql.append(" AND event_date >= ?");
+                sql.append(" AND event_date >= ? AND event_date < ?");
                 Object startDate = filters.get("startDate");
+                java.time.LocalDateTime start;
                 if (startDate instanceof java.time.LocalDateTime) {
-                    params.add(java.sql.Timestamp.valueOf((java.time.LocalDateTime) startDate));
+                    start = (java.time.LocalDateTime) startDate;
                 } else {
-                    params.add(startDate.toString());
+                    start = java.time.LocalDateTime.parse(startDate.toString());
                 }
+                java.time.LocalDateTime end = start.plusDays(1);
+                params.add(java.sql.Timestamp.valueOf(start));
+                params.add(java.sql.Timestamp.valueOf(end));
             }
             if (filters.containsKey("endDate")) {
                 sql.append(" AND event_date <= ?");
@@ -356,8 +360,6 @@ public class EventService {
      */
     public List<Event> searchEventsByLocation(double latitude, double longitude,
             double radiusKm, int limit) {
-        // TODO: Implement event search by geographic location
-        // This will be implemented by Michał
 
         return null; // Placeholder return
     }
@@ -599,7 +601,6 @@ public class EventService {
                     user.setUsername(rs.getString("username"));
                     user.setEmail(rs.getString("email"));
                     user.setFullName(rs.getString("full_name"));
-                    user.setProfilePicture(rs.getString("profile_picture"));
                     participants.add(user);
                 }
             }
