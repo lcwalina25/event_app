@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.layout.*?>
+<?import javafx.scene.control.*?>
+<?import javafx.geometry.Insets?>
+<?import com.jfoenix.controls.*?>
+<?import javafx.scene.text.Text?>
+
+<GridPane xmlns:fx="http://javafx.com/fxml" alignment="center" hgap="10" vgap="10" style="-fx-padding: 20;">
+    <VBox spacing="15" GridPane.columnIndex="0" GridPane.rowIndex="0">
+        <Text text="Edit Your Profile" style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+        <Label fx:id="errorLabel" textFill="red" visible="false"/>
+
+        <HBox spacing="10">
+            <VBox spacing="5">
+                <Label text="Username:" />
+                <TextField fx:id="usernameField" disable="true" />
+            </VBox>
+
+            <VBox spacing="5">
+                <Label text="Full Name:" />
+                <TextField fx:id="fullNameField" />
+            </VBox>
+        </HBox>
+
+        <VBox spacing="5">
+            <Label text="Email:" />
+            <TextField fx:id="emailField" />
+        </VBox>
+
+        <Separator />
+
+        <Text text="Change Password (leave blank to keep current)" />
+
+        <VBox spacing="5">
+            <Label text="Current Password:" />
+            <PasswordField fx:id="currentPasswordField" />
+        </VBox>
+
+        <HBox spacing="10">
+            <VBox spacing="5" HBox.hgrow="ALWAYS">
+                <Label text="New Password:" />
+                <PasswordField fx:id="newPasswordField" />
+            </VBox>
+
+            <VBox spacing="5" HBox.hgrow="ALWAYS">
+                <Label text="Confirm New Password:" />
+                <PasswordField fx:id="confirmPasswordField" />
+            </VBox>
+        </HBox>
+
+        <HBox spacing="10" alignment="CENTER_RIGHT">
+            <JFXButton fx:id="saveButton" text="Save Changes" style="-fx-background-color: #2196F3; -fx-text-fill: white;" />
+            <JFXButton fx:id="cancelButton" text="Cancel" />
+        </HBox>
+    </VBox>
+</GridPane>
