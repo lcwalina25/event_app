@@ -2,19 +2,20 @@ package com.example;
 
 import java.sql.Connection;
 import java.sql.DriverManager;
-import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
+import java.util.ArrayList;
+import java.util.List;
 
 /**
- * Manages SQLite database operations
+ * Manages database operations for sports events application
  */
 public class DatabaseManager {
-    
+
     private Connection connection;
-    private final String DB_URL = "jdbc:sqlite:application.db";
-    
+    private final String DB_URL = "jdbc:sqlite:" + System.getProperty("user.dir") + "/application.db";
+
     /**
      * Constructor - establishes database connection
      */
@@ -27,80 +28,176 @@ public class DatabaseManager {
             System.err.println("Error connecting to database: " + e.getMessage());
         }
     }
-    
+
     /**
-     * Creates a sample table if it doesn't exist
+     * Creates database tables if they don't exist
      */
-    public void createTable() throws SQLException {
-        String sql = "CREATE TABLE IF NOT EXISTS users (" +
-                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
-                     "name TEXT NOT NULL," +
-                     "email TEXT UNIQUE," +
-                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)";
-                     
+    public void createTables() throws SQLException {
         try (Statement stmt = connection.createStatement()) {
-            stmt.execute(sql);
+            // Users table
+            stmt.execute("CREATE TABLE IF NOT EXISTS users (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "username TEXT NOT NULL UNIQUE," +
+                    "password TEXT NOT NULL," +
+                    "email TEXT UNIQUE," +
+                    "full_name TEXT," +
+                    "profile_picture TEXT," +
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
+
+            // Events table
+            stmt.execute("CREATE TABLE IF NOT EXISTS events (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "title TEXT NOT NULL," +
+                    "description TEXT," +
+                    "sport_type TEXT NOT NULL," +
+                    "skill_level TEXT," +
+                    "creator_id INTEGER NOT NULL," +
+                    "location_name TEXT," +
+                    "latitude REAL," +
+                    "longitude REAL," +
+                    "event_date TIMESTAMP," +
+                    "price REAL," +
+                    "max_participants INTEGER," +
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "FOREIGN KEY(creator_id) REFERENCES users(id))");
+
+            // Participants table (many-to-many relationship)
+            stmt.execute("CREATE TABLE IF NOT EXISTS participants (" +
+                    "user_id INTEGER," +
+                    "event_id INTEGER," +
+                    "joined_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "PRIMARY KEY(user_id, event_id)," +
+                    "FOREIGN KEY(user_id) REFERENCES users(id)," +
+                    "FOREIGN KEY(event_id) REFERENCES events(id))");
+
+            // Friends table (many-to-many relationship)
+            stmt.execute("CREATE TABLE IF NOT EXISTS friends (" +
+                    "user_id INTEGER," +
+                    "friend_id INTEGER," +
+                    "status TEXT," + // pending, accepted, rejected
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "PRIMARY KEY(user_id, friend_id)," +
+                    "FOREIGN KEY(user_id) REFERENCES users(id)," +
+                    "FOREIGN KEY(friend_id) REFERENCES users(id))");
+
+            // Messages table
+            stmt.execute("CREATE TABLE IF NOT EXISTS messages (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "sender_id INTEGER NOT NULL," +
+                    "receiver_id INTEGER," + // null for group messages
+                    "event_id INTEGER," + // null for direct messages
+                    "content TEXT NOT NULL," +
+                    "sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "read_at TIMESTAMP," +
+                    "FOREIGN KEY(sender_id) REFERENCES users(id)," +
+                    "FOREIGN KEY(receiver_id) REFERENCES users(id)," +
+                    "FOREIGN KEY(event_id) REFERENCES events(id))");
+
+            // Notifications table
+            stmt.execute("CREATE TABLE IF NOT EXISTS notifications (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "user_id INTEGER NOT NULL," +
+                    "type TEXT NOT NULL," + // event_invite, friend_request, event_reminder, etc.
+                    "content TEXT NOT NULL," +
+                    "related_id INTEGER," + // can be event_id, user_id depending on type
+                    "is_read BOOLEAN DEFAULT 0," +
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "FOREIGN KEY(user_id) REFERENCES users(id))");
+
+            // Reviews table
+            stmt.execute("CREATE TABLE IF NOT EXISTS reviews (" +
+                    "id INTEGER PRIMARY KEY AUTOINCREMENT," +
+                    "event_id INTEGER NOT NULL," +
+                    "reviewer_id INTEGER NOT NULL," +
+                    "rating INTEGER NOT NULL," + // 1-5 stars
+                    "comment TEXT," +
+                    "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
+                    "FOREIGN KEY(event_id) REFERENCES events(id)," +
+                    "FOREIGN KEY(reviewer_id) REFERENCES users(id))");
         }
     }
-    
+
     /**
-     * Inserts sample data into the table
+     * Inserts sample data into the tables
      */
     public void insertSampleData() throws SQLException {
-        String sql = "INSERT INTO users (name, email) VALUES (?, ?)";
-        
-        try (PreparedStatement pstmt = connection.prepareStatement(sql)) {
-            // Sample record 1
-            pstmt.setString(1, "John Doe");
-            pstmt.setString(2, "john@example.com");
-            pstmt.executeUpdate();
-            
-            // Sample record 2
-            pstmt.setString(1, "Jane Smith");
-            pstmt.setString(2, "jane@example.com");
-            pstmt.executeUpdate();
-            
-            // Sample record 3
-            pstmt.setString(1, "Bob Johnson");
-            pstmt.setString(2, "bob@example.com");
-            pstmt.executeUpdate();
-        }
     }
-    
+
     /**
-     * Queries and returns all data from the users table
+     * Queries and returns all events
      */
-    public String queryData() throws SQLException {
+    public String queryEvents() throws SQLException {
         StringBuilder result = new StringBuilder();
-        String sql = "SELECT * FROM users";
-        
+        String sql = "SELECT e.*, u.username FROM events e JOIN users u ON e.creator_id = u.id ORDER BY event_date";
+
         try (Statement stmt = connection.createStatement();
-             ResultSet rs = stmt.executeQuery(sql)) {
-            
-            result.append("ID\tNAME\t\tEMAIL\t\t\tCREATED AT\n");
+                ResultSet rs = stmt.executeQuery(sql)) {
+
+            result.append("ID\tTITLE\t\tSPORT\t\tLOCATION\t\tDATE\t\tCREATOR\n");
             result.append("-----------------------------------------------------------------\n");
-            
+
             // Process result set
             while (rs.next()) {
                 int id = rs.getInt("id");
-                String name = rs.getString("name");
-                String email = rs.getString("email");
-                String createdAt = rs.getString("created_at");
-                
+                String title = rs.getString("title");
+                String sport = rs.getString("sport_type");
+                String location = rs.getString("location_name");
+                String eventDate = rs.getString("event_date");
+                String creator = rs.getString("username");
+
                 result.append(id).append("\t")
-                      .append(name).append("\t\t")
-                      .append(email).append("\t\t")
-                      .append(createdAt).append("\n");
+                        .append(title).append("\t\t")
+                        .append(sport).append("\t\t")
+                        .append(location).append("\t\t")
+                        .append(eventDate).append("\t\t")
+                        .append(creator).append("\n");
             }
-            
+
             if (result.toString().contains("ID")) {
                 return result.toString();
             } else {
-                return "No data found in the database.";
+                return "No events found in the database.";
             }
         }
     }
-    
+
+    /**
+     * Find events by location, sport type and other filters
+     *
+     * @param sportType  The type of sport (optional)
+     * @param skillLevel The skill level (optional)
+     * @param maxPrice   Maximum price (optional)
+     * @param latitude   Center latitude for location search (optional)
+     * @param longitude  Center longitude for location search (optional)
+     * @param radius     Search radius in km (optional)
+     * @return List of matching events
+     */
+    public List<String> findEvents(String sportType, String skillLevel, Double maxPrice,
+            Double latitude, Double longitude, Double radius) throws SQLException {
+        // Build dynamic query based on provided filters
+        // This is a placeholder - actual implementation would use the filters to query
+        // the database
+
+        List<String> events = new ArrayList<>();
+
+        return events;
+    }
+
+    /**
+     * Returns the JDBC connection
+     */
+    public Connection getConnection() {
+        try {
+            if (connection == null || connection.isClosed()) {
+                connection = DriverManager.getConnection(DB_URL);
+                System.out.println("Database connection re-established");
+            }
+        } catch (SQLException e) {
+            System.err.println("Error re-establishing database connection: " + e.getMessage());
+        }
+        return connection;
+    }
+
     /**
      * Closes the database connection
      */

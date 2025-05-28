@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<?import javafx.geometry.Insets?>
+
+<VBox xmlns="http://javafx.com/javafx" xmlns:fx="http://javafx.com/fxml"
+      fx:controller="com.example.controller.NotificationsController"
+      spacing="15">
+    <padding>
+        <Insets top="30" right="30" bottom="30" left="30"/>
+    </padding>
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <Label text="Notifications" style="-fx-font-size: 20px; -fx-font-weight: bold;" />
+        <Region fx:id="spacer" HBox.hgrow="ALWAYS"/>
+        <Button fx:id="homeButton" text="🏠 Home"
+               style="-fx-background-color: #FF9800; -fx-text-fill: white;"/>
+    </HBox>
+
+    <ListView fx:id="notificationsList">
+        <VBox.vgrow>ALWAYS</VBox.vgrow>
+    </ListView>
+</VBox>

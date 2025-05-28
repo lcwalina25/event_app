@@ -46,7 +46,7 @@ public class AppTest
     public void testCreateTable()
     {
         try {
-            dbManager.createTable();
+            dbManager.createTables();
             // If no exception is thrown, the test passes
             assertTrue(true);
         } catch (Exception e) {
