@@ -137,6 +137,7 @@ public class App extends Application {
                             currentUsername = user.getUsername();
                             // Initialize services and start main app
                             initializeServices();
+                            checkAndNotifyUpcomingEvents(currentUserId);
                             showMainApp(stage);
                         }
 
@@ -309,13 +310,15 @@ public class App extends Application {
                                                                                                                  // discipline
                                                                                                                  // filter
         ComboBox<String> sportFilter = new ComboBox<>();
-        sportFilter.setPromptText("Sport Type");
+        sportFilter.getItems().add("Sport Type");
         sportFilter.getItems().addAll(com.example.util.SportTypeUtil.getSportTypes());
+        sportFilter.getSelectionModel().selectFirst();
 
         // Skill level filter
         ComboBox<String> skillFilter = new ComboBox<>();
-        skillFilter.setPromptText("Skill Level");
+        skillFilter.getItems().add("Skill Level");
         skillFilter.getItems().addAll("Beginner", "Intermediate", "Advanced", "Professional");
+        skillFilter.getSelectionModel().selectFirst();
 
         // Price range filter
         Slider priceSlider = new Slider(0, 100, 50);
@@ -337,10 +340,10 @@ public class App extends Application {
 
         applyFiltersBtn.setOnAction(e -> {
             Map<String, Object> filters = new HashMap<>();
-            if (sportFilter.getValue() != null && !sportFilter.getValue().isEmpty()) {
+            if (sportFilter.getValue() != null && !sportFilter.getValue().equals("Sport Type")) {
                 filters.put("sportType", sportFilter.getValue());
             }
-            if (skillFilter.getValue() != null && !skillFilter.getValue().isEmpty()) {
+            if (skillFilter.getValue() != null && !skillFilter.getValue().equals("Skill Level")) {
                 filters.put("skillLevel", skillFilter.getValue());
             }
             filters.put("maxPrice", priceSlider.getValue());
@@ -351,8 +354,8 @@ public class App extends Application {
         });
 
         resetFiltersBtn.setOnAction(e -> {
-            sportFilter.getSelectionModel().clearSelection();
-            skillFilter.getSelectionModel().clearSelection();
+            sportFilter.getSelectionModel().selectFirst();
+            skillFilter.getSelectionModel().selectFirst();
             priceSlider.setValue(50);
             datePicker.setValue(null);
             updateEventsList(new HashMap<>());
@@ -1080,6 +1083,38 @@ public class App extends Application {
 
 
     /**
+     * Check for events the user participates in and notify if any are tomorrow
+     */
+    private void checkAndNotifyUpcomingEvents(int userId) {
+        List<Event> events = eventService.getEventsByParticipant(userId);
+        java.time.LocalDate tomorrow = java.time.LocalDate.now().plusDays(1);
+        for (Event event : events) {
+            if (event.getEventDate() != null && event.getEventDate().toLocalDate().isEqual(tomorrow)) {
+                // Check if notification already exists for this event and user
+                boolean alreadyNotified = false;
+                List<com.example.model.Notification> notifications = notificationService.getNotificationsForUser(userId);
+                for (com.example.model.Notification n : notifications) {
+                    if ("EVENT_REMINDER".equals(n.getType()) && n.getRelatedId() != null
+                        && n.getRelatedId() == event.getId()) {
+                        alreadyNotified = true;
+                        break;
+                    }
+                }
+                if (!alreadyNotified) {
+                    com.example.model.Notification notification = new com.example.model.Notification();
+                    notification.setUserId(userId);
+                    notification.setType("EVENT_REMINDER");
+                    notification.setContent("Tomorrow you have an event: " + event.getTitle());
+                    notification.setRelatedId(event.getId());
+                    notification.setRead(false);
+                    notification.setCreatedAt(java.time.LocalDateTime.now());
+                    notificationService.addNotification(notification);
+                }
+            }
+        }
+    }
+
+    /**
      * Initialize all services needed for the application
      */
     private void initializeServices() {
@@ -1088,7 +1123,7 @@ public class App extends Application {
         friendService = new FriendService(dbManager);
         notificationService = new NotificationService(dbManager);
         friendController = new FriendController(friendService, notificationService);
-        chatController = new ChatController(chatService, userService);
+        chatController = new ChatController(chatService, userService, notificationService);
 
         // Set up chat opener callback for friend controller
         friendController.setChatOpener((userId, targetUser) -> {

@@ -44,6 +44,7 @@ public class OrganizerRatingController extends BaseController {
     private TableColumn<Review, String> dateColumn;
     private ReviewService reviewService;
     private UserService userService;
+    private com.example.service.EventService eventService;
     private int currentUserId;
 
     @FXML
@@ -56,12 +57,20 @@ public class OrganizerRatingController extends BaseController {
         super.initializeServices();
         this.reviewService = new ReviewService(getDatabaseManager());
         this.userService = new UserService(getDatabaseManager());
+        this.eventService = new com.example.service.EventService(getDatabaseManager());
     }
 
     private void setupTable() {
         eventColumn.setCellValueFactory(cellData -> {
             // Get event name by event ID
-            return new SimpleStringProperty("Event ID: " + cellData.getValue().getEventId());
+            String eventName = "";
+            if (eventService != null) {
+                com.example.model.Event event = eventService.getEventById(cellData.getValue().getEventId());
+                if (event != null && event.getTitle() != null) {
+                    eventName = event.getTitle();
+                }
+            }
+            return new SimpleStringProperty(eventName);
         });
 
         ratingColumn
@@ -72,6 +81,12 @@ public class OrganizerRatingController extends BaseController {
         dateColumn.setCellValueFactory(cellData -> new SimpleStringProperty(
                 cellData.getValue().getCreatedAt() != null ? cellData.getValue().getCreatedAt().toLocalDate().toString()
                         : ""));
+
+        // Disable column reordering
+        eventColumn.setReorderable(false);
+        ratingColumn.setReorderable(false);
+        commentColumn.setReorderable(false);
+        dateColumn.setReorderable(false);
     }
 
     @FXML

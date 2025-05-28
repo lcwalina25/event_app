@@ -16,7 +16,6 @@ import com.example.model.User;
  */
 public class UserService {
 
-    private Connection dbConnection;
     private final DatabaseManager dbManager;
 
 
@@ -25,8 +24,6 @@ public class UserService {
         if (this.dbManager == null) {
             throw new IllegalStateException("DatabaseManager is not initialized.");
         }
-        this.dbConnection = dbManager.getConnection();
-
     }
 
     /**
@@ -109,7 +106,7 @@ public class UserService {
         // This will be implemented by Mateusz
         String sql = "UPDATE users SET email = ?, full_name = ? WHERE id = ?";
         try {
-            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql);
             stmt.setString(1, email);
             stmt.setString(2, fullName);
             stmt.setInt(3, userId);
@@ -136,7 +133,7 @@ public class UserService {
     public boolean changePassword(int userId, String currentPassword, String newPassword) {
         String sql = "UPDATE users SET password = ? WHERE id = ? AND password = ?";
         try {
-            PreparedStatement stmt = dbConnection.prepareStatement(sql);
+            PreparedStatement stmt = dbManager.getConnection().prepareStatement(sql);
             stmt.setString(1, newPassword); // TODO: hash password in production
             stmt.setInt(2, userId);
             stmt.setString(3, currentPassword); // TODO: hash password in production
@@ -174,6 +171,7 @@ public class UserService {
                 user.setId(rs.getInt("id"));
                 user.setUsername(rs.getString("username"));
                 user.setEmail(rs.getString("email"));
+                user.setFullName(rs.getString("full_name"));
                 // Add other user fields as needed
                 return user;
             }

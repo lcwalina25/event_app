@@ -7,6 +7,9 @@ import com.example.model.Message;
 import com.example.model.User;
 import com.example.service.ChatService;
 import com.example.service.UserService;
+import com.example.service.NotificationService;
+import com.example.model.Notification;
+import java.time.LocalDateTime;
 
 import javafx.application.Platform;
 import javafx.geometry.Insets;
@@ -30,12 +33,14 @@ public class ChatController {
 
     private final ChatService chatService;
     private final UserService userService;
+    private final NotificationService notificationService;
     private final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
     private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
-    public ChatController(ChatService chatService, UserService userService) {
+    public ChatController(ChatService chatService, UserService userService, NotificationService notificationService) {
         this.chatService = chatService;
         this.userService = userService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -96,6 +101,16 @@ public class ChatController {
                     messageInput.clear();
                     // Reload messages to show the new one
                     loadMessages(currentUserId, targetUser.getId(), messagesContainer, messagesScrollPane);
+
+                    // Add notification for recipient
+                    Notification notification = new Notification();
+                    notification.setUserId(targetUser.getId());
+                    notification.setType("CHAT");
+                    notification.setContent("New message from " + userService.getUserById(currentUserId).getUsername());
+                    notification.setRelatedId(sentMessage.getId());
+                    notification.setRead(false);
+                    notification.setCreatedAt(LocalDateTime.now());
+                    notificationService.addNotification(notification);
                 }
             }
         };

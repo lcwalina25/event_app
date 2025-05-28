@@ -23,14 +23,14 @@ public class EventDetailsController {
     public interface EventDeletionCallback {
         void onEventDeleted(int eventId);
     }
-    
+
     private EventDeletionCallback deletionCallback;
-    
+
     // Setter for the deletion callback
     public void setDeletionCallback(EventDeletionCallback callback) {
         this.deletionCallback = callback;
     }
-    
+
     @FXML
     private Label eventNameLabel;
 
@@ -56,9 +56,7 @@ public class EventDetailsController {
     private Label participantStatusLabel;
 
     @FXML
-    private Button joinButton;
-    @FXML
-    private Button leaveButton;
+    private Button participationButton;
 
     @FXML
     private Button deleteButton;
@@ -181,27 +179,27 @@ public class EventDetailsController {
     private void updateParticipationUI() {
         if (isCreator) {
             participantStatusLabel.setText("You are the creator of this event");
-            joinButton.setVisible(false);
-            leaveButton.setVisible(false);
+            participationButton.setVisible(false);
             deleteButton.setVisible(true);
             rateOrganizerButton.setVisible(false); // Creator can't rate themselves
         } else if (isParticipant) {
             participantStatusLabel.setText("You are participating in this event");
-            joinButton.setVisible(false);
-            leaveButton.setVisible(true);
+            participationButton.setVisible(true);
+            participationButton.setText("Leave");
+            participationButton.setStyle("-fx-background-color: #FF5722; -fx-text-fill: white;");
             deleteButton.setVisible(false);
             rateOrganizerButton.setVisible(true); // Participants can rate organizer
         } else {
             if (event.hasSpace()) {
                 participantStatusLabel.setText("Would you like to join this event?");
-                joinButton.setVisible(true);
-                leaveButton.setVisible(false);
+                participationButton.setVisible(true);
+                participationButton.setText("Join");
+                participationButton.setStyle("-fx-background-color: #2196F3; -fx-text-fill: white;");
                 deleteButton.setVisible(false);
                 rateOrganizerButton.setVisible(false); // Non-participants can't rate
             } else {
                 participantStatusLabel.setText("This event is full");
-                joinButton.setVisible(false);
-                leaveButton.setVisible(false);
+                participationButton.setVisible(false);
                 deleteButton.setVisible(false);
                 rateOrganizerButton.setVisible(false);
             }
@@ -209,23 +207,15 @@ public class EventDetailsController {
     }
 
     @FXML
-    private void joinEvent() {
+    private void toggleParticipation() {
         if (eventService != null && event != null) {
-            boolean success = eventService.addParticipant(event.getId(), currentUserId);
-            if (success) {
-                // Refresh event data after joining
-                Event updatedEvent = eventService.getEventById(event.getId());
-                setEvent(updatedEvent);
+            boolean success = false;
+            if (isParticipant) {
+                success = eventService.removeParticipant(event.getId(), currentUserId);
+            } else if (event.hasSpace()) {
+                success = eventService.addParticipant(event.getId(), currentUserId);
             }
-        }
-    }
-
-    @FXML
-    private void leaveEvent() {
-        if (eventService != null && event != null) {
-            boolean success = eventService.removeParticipant(event.getId(), currentUserId);
             if (success) {
-                // Refresh event data after leaving
                 Event updatedEvent = eventService.getEventById(event.getId());
                 setEvent(updatedEvent);
             }
@@ -289,9 +279,7 @@ public class EventDetailsController {
 
     @FXML
     private void initialize() {
-        // Make sure buttons are initially hidden until we know the participation status
-        joinButton.setVisible(false);
-        leaveButton.setVisible(false);
+        participationButton.setVisible(false);
         deleteButton.setVisible(false);
         rateOrganizerButton.setVisible(false);
     }
