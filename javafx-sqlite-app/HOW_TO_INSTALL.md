@@ -119,12 +119,6 @@ You can run the application using Maven:
 mvn javafx:run
 ```
 
-Or directly using the JAR file (replace `x.y.z` with the actual version):
-
-```bash
-java -jar target/javafx-sqlite-app-x.y.z.jar
-```
-
 ## One-Liner to Build and Run
 
 For those who want a quick start, here's a one-liner that builds and runs the application:

@@ -284,7 +284,7 @@ public class EventService {
                 params.add("%" + filters.get("locationName") + "%");
             }
             if (filters.containsKey("startDate")) {
-                sql.append(" AND event_date >= ? AND event_date < ?");
+                sql.append(" AND event_date >= ?");
                 Object startDate = filters.get("startDate");
                 java.time.LocalDateTime start;
                 if (startDate instanceof java.time.LocalDateTime) {
@@ -292,9 +292,7 @@ public class EventService {
                 } else {
                     start = java.time.LocalDateTime.parse(startDate.toString());
                 }
-                java.time.LocalDateTime end = start.plusDays(1);
                 params.add(java.sql.Timestamp.valueOf(start));
-                params.add(java.sql.Timestamp.valueOf(end));
             }
             if (filters.containsKey("endDate")) {
                 sql.append(" AND event_date <= ?");

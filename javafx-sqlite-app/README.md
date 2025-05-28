@@ -10,69 +10,72 @@ The Sports Events Organizer application allows users to create, discover, and jo
 
 ```
 javafx-sqlite-app/
+├── application.db
+├── pom.xml
+├── README.md
+├── SETUP_GUIDE.md
+├── HOW_TO_INSTALL.md
 ├── src/
 │   ├── main/
-│   │   └── java/
+│   │   ├── java/
+│   │   │   └── com/
+│   │   │       └── example/
+│   │   │           ├── App.java
+│   │   │           ├── DatabaseManager.java
+│   │   │           ├── controller/
+│   │   │           │   ├── BaseController.java
+│   │   │           │   ├── ChatController.java
+│   │   │           │   ├── CreateEventController.java
+│   │   │           │   ├── EventDetailsController.java
+│   │   │           │   ├── FriendController.java
+│   │   │           │   ├── LoginController.java
+│   │   │           │   ├── MapView.java
+│   │   │           │   ├── NotificationsController.java
+│   │   │           │   ├── OrganizerRatingController.java
+│   │   │           │   ├── ProfileEditorController.java
+│   │   │           │   ├── RatingDialogController.java
+│   │   │           │   └── RegisterController.java
+│   │   │           ├── model/
+│   │   │           │   ├── Event.java
+│   │   │           │   ├── Message.java
+│   │   │           │   ├── Notification.java
+│   │   │           │   ├── Review.java
+│   │   │           │   └── User.java
+│   │   │           ├── service/
+│   │   │           │   ├── ChatService.java
+│   │   │           │   ├── EventService.java
+│   │   │           │   ├── FriendService.java
+│   │   │           │   ├── MapService.java
+│   │   │           │   ├── NotificationService.java
+│   │   │           │   ├── ReviewService.java
+│   │   │           │   └── UserService.java
+│   │   │           └── util/
+│   │   │               └── SportTypeUtil.java
+│   │   └── resources/
+│   │       ├── main_map.html
 │   │       └── com/
 │   │           └── example/
-│   │               ├── App.java
-│   │               ├── DatabaseManager.java
-│   │               ├── controller/
-│   │               │   └── BaseController.java
-│   │               │   └── CreateEventController.java
-│   │               │   └── LoginController.java
-│   │               │   └── MapView.java
-│   │               │   └── RegisterController.java
-│   │               ├── model/
-│   │               │   ├── User.java
-│   │               │   ├── Event.java
-│   │               │   ├── Message.java
-│   │               │   ├── Notification.java
-│   │               │   └── Review.java
-│   │               ├── service/
-│   │               │   ├── UserService.java
-│   │               │   ├── EventService.java
-│   │               │   ├── MapService.java
-│   │               │   ├── ChatService.java
-│   │               │   └── ReviewService.java
-│   │               └── resources/
-│   │                   ├── com/example
-│   │                   │       ├── resources/
-│   │                   │       │   ├── login.fxml
-│   │                   │       │   └── register.fxml
-│   │                   │       └── view/
-│   │                   │       │   └── CreateEventForm.fxml
-│   │                   └── main_map.html
+│   │               └── view/
+│   │                   ├── CreateEventForm.fxml
+│   │                   ├── EventDetails.fxml
+│   │                   ├── login.fxml
+│   │                   ├── Notifications.fxml
+│   │                   ├── OrganizerRating.fxml
+│   │                   ├── ProfileEditor.fxml
+│   │                   ├── RatingDialog.fxml
+│   │                   └── register.fxml
 │   └── test/
 │       └── java/
 │           └── com/
 │               └── example/
-│                   └── AppTest.java
-└── pom.xml                                       
+│                   ├── AppTest.java
+│                   ├── controller/
+│                   ├── model/
+│                   └── service/
+└── target/
+    └── classes/
 ```
 
-## Modules and Responsibilities
-
-### 1. Authentication and User Profiles (Mateusz)
-- User registration and login
-- Profile editing
-- Notification system
-
-### 2. Event Management (Michał)
-- Event creation
-- Event search and filters
-- Joining/leaving events
-
-### 3. Map Integration (Dominik)
-- Interactive map with event locations
-- Geolocation services
-- Rating and review system
-- Calendar export
-
-### 4. Messaging and Social (Łukasz)
-- Direct and group messaging
-- Friend management
-- User statistics
 
 ## Technologies Used
 
@@ -81,44 +84,111 @@ javafx-sqlite-app/
 - **Database**: SQLite
 - **Other**: Maven, FXML
 
-## Implementation Notes
+# Sports Events Organizer - Setup Guide
 
-This project is currently a template with the basic structure in place. The following areas are marked for implementation:
+This guide provides detailed instructions for setting up the development environment and running the Sports Events Organizer application.
 
-1. **Authentication Module**:
-   - Complete `UserService` with actual authentication logic
-   - Implement login and registration screens
-   - Add profile management
+## Prerequisites
+- **Git**
 
-2. **Event Management Module**:
-   - Implement event creation form
-   - Build search and filter functionality
-   - Add event joining mechanism
+Follow the setup guide for more info
 
-3. **Map Integration**:
-   - Connect to mapping service API
-   - Implement geolocation services
-   - Add calendar export functionality
+## System Requirements
 
-4. **Messaging Module**:
-   - Implement WebSocket communication
-   - Create chat UI components
-   - Add friend management features
+- **Operating System**: Windows 10/11 or Linux (Ubuntu tested)
+- **Internet Connection**: Required for map services
 
-## Getting Started
+## Step-by-Step Setup Guide
 
-1. Clone the repository
-2. Build the project:
-   ```
-   mvn clean package
-   ```
-3. Run the application:
-   ```
-   mvn javafx:run
-   ```
+### 1. Install Java Development Kit (JDK)
 
-## Requirements
+#### For Ubuntu/Debian Linux:
+```bash
+sudo apt update
+sudo apt install openjdk-17-jdk
+```
+### 2. Install Maven
 
-- Java 17 or higher
-- Maven 3.6 or higher
-- Internet connection (for map services)
+#### For Ubuntu/Debian Linux:
+```bash
+sudo apt install maven
+```
+
+### 3. Clone the Repository
+
+If you haven't already cloned the repository:
+
+```bash
+git clone https://github.com/your-username/pap2025l-z09-1.git
+cd pap2025l-z09-1/javafx-sqlite-app
+```
+
+
+
+### 4. Build the Project
+
+Build the project using Maven:
+
+```bash
+mvn clean package
+```
+
+This command will:
+- Clean previous builds
+- Compile the source code
+- Run tests
+- Package the application into a JAR file
+
+### 5. Run the Application
+
+You can run the application using Maven:
+
+```bash
+mvn javafx:run
+```
+
+## One-Liner to Build and Run
+
+For those who want a quick start, here's a one-liner that builds and runs the application:
+
+```bash
+cd .../pap2025l-z09-1/javafx-sqlite-app && mvn clean javafx:run
+```
+
+## Troubleshooting
+
+### Common Issues and Solutions
+
+#### JavaFX Module Not Found
+If you encounter an error like "Error: JavaFX runtime components are missing":
+
+```bash
+mvn javafx:run
+```
+
+#### Database Connection Issues
+If the application fails to connect to the database, ensure you have write permissions in the application directory.
+
+#### Map Services Not Loading
+- Check your internet connection
+- Verify API keys are correctly set up (if applicable)
+- Try clearing your browser cache
+
+#### Build Errors
+If Maven build fails:
+
+```bash
+mvn clean package -U
+```
+
+The `-U` flag forces Maven to check for updated dependencies.
+
+#### Database inconsistencies/problems
+Delete application.db file from the main directory
+
+
+## Additional Resources
+
+- [JavaFX Documentation](https://openjfx.io/javadoc/17/)
+- [Maven Documentation](https://maven.apache.org/guides/index.html)
+- [SQLite Documentation](https://www.sqlite.org/docs.html)
