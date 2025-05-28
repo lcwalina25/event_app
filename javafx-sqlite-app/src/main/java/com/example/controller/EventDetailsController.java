@@ -59,6 +59,12 @@ public class EventDetailsController {
     private Label participantStatusLabel;
 
     @FXML
+    private Label sportTypeLabel;
+
+    @FXML
+    private Label priceLabel;
+
+    @FXML
     private Button participationButton;
 
     @FXML
@@ -144,9 +150,19 @@ public class EventDetailsController {
             eventLocationLabel.setText("Location: " + event.getLocationName());
             eventDescriptionLabel.setText(event.getDescription());
 
+            // Set sport type and price
+            if (sportTypeLabel != null) {
+                sportTypeLabel.setText(event.getSportType() != null ? event.getSportType() : "N/A");
+            }
+            if (priceLabel != null) {
+                priceLabel.setText(String.format("%.2f zł", event.getPrice()));
+            }
+
             // Update participants information
             int participantCount = event.getParticipantCount();
-            participantsLabel.setText(participantCount + " participant" + (participantCount != 1 ? "s" : ""));
+            int maxParticipants = event.getMaxParticipants();
+            String maxStr = (maxParticipants > 0) ? String.valueOf(maxParticipants) : "∞";
+            participantsLabel.setText(participantCount + "/" + maxStr + " participant" + (participantCount != 1 ? "s" : ""));
             // Display owner information
             User creator = null;
             // First try to get from event's creator reference

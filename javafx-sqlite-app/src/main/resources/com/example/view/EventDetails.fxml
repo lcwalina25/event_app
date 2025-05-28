@@ -30,9 +30,15 @@
     <Label fx:id="eventLocationLabel" text="Event Location" />
 
     <Label text="Description:" style="-fx-font-weight: bold;" />
-    <Label fx:id="eventDescriptionLabel" text="Event Description" wrapText="true" VBox.vgrow="ALWAYS" />
+<Label fx:id="eventDescriptionLabel" text="Event Description" wrapText="true" VBox.vgrow="ALWAYS" />
 
-    <Separator />
+<Label text="Sport Type:" style="-fx-font-weight: bold;" />
+<Label fx:id="sportTypeLabel" text="Sport Type" />
+
+<Label text="Price:" style="-fx-font-weight: bold;" />
+<Label fx:id="priceLabel" text="Price" />
+
+<Separator />
 
     <Label text="Participants:" style="-fx-font-weight: bold;" />
     <Label fx:id="participantsLabel" text="0 participants" />
