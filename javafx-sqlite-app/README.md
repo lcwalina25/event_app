@@ -119,7 +119,7 @@ sudo apt install maven
 If you haven't already cloned the repository:
 
 ```bash
-git clone https://github.com/your-username/pap2025l-z09-1.git
+git clone https://github.com/dwerpach/pap2025l-z09-1.git
 cd pap2025l-z09-1/javafx-sqlite-app
 ```
 
