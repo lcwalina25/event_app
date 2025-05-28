@@ -11,6 +11,10 @@ import com.example.service.UserService;
 import com.jfoenix.controls.JFXButton;
 
 
+/**
+ * Controller for the registration screen.
+ * Handles user registration, input validation, and interaction with the UserService.
+ */
 public class RegisterController extends BaseController {
 
     @FXML private TextField usernameField;
@@ -79,8 +83,6 @@ public class RegisterController extends BaseController {
             showError("Passwords do not match");
             return;
         }
-
-
 
         // Validate email format
         if (!email.matches("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$")) {

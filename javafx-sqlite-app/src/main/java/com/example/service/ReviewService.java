@@ -15,7 +15,6 @@ import com.example.model.User;
 
 /**
  * Service for review and rating functionality.
- * This class is part of Dominik's module for reviews and ratings.
  */
 public class ReviewService {
 

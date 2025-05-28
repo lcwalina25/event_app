@@ -5,7 +5,6 @@ import com.example.model.Event;
 
 /**
  * Service for map integration and geolocation operations.
- * This class is part of Dominik's module for map integration.
  */
 public class MapService {
 

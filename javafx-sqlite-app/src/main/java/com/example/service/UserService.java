@@ -10,7 +10,6 @@ import com.example.model.User;
 
 /**
  * Service for user management, authentication, and profile operations.
- * This class is part of Mateusz's module for user authentication and profile management.
  */
 public class UserService {
 

@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 /**
  * Represents a review for an event.
- * This class is part of Dominik's module for reviews and ratings.
  */
 public class Review {
     private int id;
@@ -110,7 +109,7 @@ public class Review {
 
     /**
      * Ensures the rating is between 1 and 5
-     * 
+     *
      * @param rating The input rating
      * @return A valid rating between 1 and 5
      */
@@ -124,7 +123,7 @@ public class Review {
 
     /**
      * Get a text representation of the star rating
-     * 
+     *
      * @return String with stars (e.g. "★★★☆☆" for 3/5)
      */
     public String getStarRating() {

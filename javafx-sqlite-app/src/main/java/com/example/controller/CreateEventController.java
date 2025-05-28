@@ -30,7 +30,6 @@ import com.jfoenix.controls.JFXButton;
 
 /**
  * Controller for the event creation screen.
- * This class is part of Michał's module for event creation.
  */
 public class CreateEventController extends BaseController {
 

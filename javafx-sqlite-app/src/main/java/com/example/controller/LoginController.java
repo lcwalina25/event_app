@@ -15,7 +15,6 @@ import com.jfoenix.controls.JFXButton;
 
 /**
  * Controller for the login screen.
- * This class is part of Mateusz's module for user authentication.
  */
 public class LoginController extends BaseController {
 
@@ -102,8 +101,6 @@ public class LoginController extends BaseController {
             }
         }
     }
-
-
     /**
      * Show error message
      */

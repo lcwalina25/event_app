@@ -97,7 +97,6 @@ public class NotificationService {
         }
         notification.setRead(rs.getBoolean("is_read"));
         notification.setCreatedAt(LocalDateTime.parse(rs.getString("created_at")));
-        // Optionally: set user/relatedEvent/relatedUser if needed
         return notification;
     }
 }

@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 /**
  * Represents a notification in the system.
- * This class is part of Mateusz's module for notifications.
  */
 public class Notification {
     private int id;

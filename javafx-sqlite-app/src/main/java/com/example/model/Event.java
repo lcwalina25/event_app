@@ -6,7 +6,6 @@ import java.util.List;
 
 /**
  * Represents a sports event in the application.
- * This class is part of Michał's module for event creation and management.
  */
 public class Event {
     private int id;

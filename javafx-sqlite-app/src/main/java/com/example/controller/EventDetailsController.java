@@ -26,7 +26,10 @@ public class EventDetailsController {
 
     private EventDeletionCallback deletionCallback;
 
-    // Setter for the deletion callback
+    /**
+     * Sets the callback to be invoked after event deletion.
+     * @param callback callback object
+     */
     public void setDeletionCallback(EventDeletionCallback callback) {
         this.deletionCallback = callback;
     }
@@ -71,29 +74,52 @@ public class EventDetailsController {
     private boolean isParticipant = false;
     private boolean isCreator = false;
 
+    /**
+     * Sets the event to be displayed in the details view.
+     * @param event event to display
+     */
     public void setEvent(Event event) {
         this.event = event;
         updateUIIfReady();
     }
 
+    /**
+     * Sets the event service.
+     * @param eventService event service
+     */
     public void setEventService(EventService eventService) {
         this.eventService = eventService;
         updateUIIfReady();
     }
 
+    /**
+     * Sets the user service.
+     * @param userService user service
+     */
     public void setUserService(UserService userService) {
         this.userService = userService;
     }
 
+    /**
+     * Sets the review service.
+     * @param reviewService review service
+     */
     public void setReviewService(ReviewService reviewService) {
         this.reviewService = reviewService;
     }
 
+    /**
+     * Sets the current user ID.
+     * @param currentUserId user identifier
+     */
     public void setCurrentUserId(int currentUserId) {
         this.currentUserId = currentUserId;
         updateUIIfReady();
     }
 
+    /**
+     * Updates the UI if all required data is available.
+     */
     private void updateUIIfReady() {
         // Only update UI if we have all the necessary data
         if (event != null && eventService != null && userService != null && currentUserId > 0) {
@@ -101,6 +127,9 @@ public class EventDetailsController {
         }
     }
 
+    /**
+     * Updates all UI elements based on the event data.
+     */
     private void updateUI() {
         if (event != null) {
             eventNameLabel.setText(event.getTitle());
@@ -165,6 +194,11 @@ public class EventDetailsController {
         }
     }
 
+    /**
+     * Check if the current user is a participant in the event.
+     *
+     * @return true if the user is a participant, false otherwise
+     */
     private boolean checkIfParticipant() {
         if (event.getParticipants() != null) {
             for (User participant : event.getParticipants()) {
@@ -176,6 +210,9 @@ public class EventDetailsController {
         return false;
     }
 
+    /**
+     * Update the UI elements based on the user's participation status.
+     */
     private void updateParticipationUI() {
         if (isCreator) {
             participantStatusLabel.setText("You are the creator of this event");
@@ -206,6 +243,10 @@ public class EventDetailsController {
         }
     }
 
+    /**
+     * Toggle participation status for the current user in the event.
+     * If the user is a participant, they will be removed; otherwise, they will be added if space is available.
+     */
     @FXML
     private void toggleParticipation() {
         if (eventService != null && event != null) {
@@ -222,6 +263,10 @@ public class EventDetailsController {
         }
     }
 
+    /**
+     * Delete the event if the user is the creator.
+     * Shows a confirmation dialog before deletion.
+     */
     @FXML
     private void deleteEvent() {
         if (eventService != null && event != null) {
@@ -254,12 +299,19 @@ public class EventDetailsController {
         }
     }
 
+    /**
+     * Close the dialog without any action.
+     */
     @FXML
     private void closeDialog() {
         Stage stage = (Stage) eventNameLabel.getScene().getWindow();
         stage.close();
     }
 
+    /**
+     * Open the rating dialog for the organizer of the event.
+     * This allows participants to rate the organizer after the event.
+     */
     @FXML
     private void rateOrganizer() {
         if (event != null && reviewService != null) {
@@ -277,6 +329,10 @@ public class EventDetailsController {
         }
     }
 
+    /**
+     * Initialize the controller.
+     * This method is called by JavaFX after the FXML file has been loaded.
+     */
     @FXML
     private void initialize() {
         participationButton.setVisible(false);

@@ -47,6 +47,9 @@ public class OrganizerRatingController extends BaseController {
     private com.example.service.EventService eventService;
     private int currentUserId;
 
+    /**
+     * Initializes the controller and sets up the reviews table.
+     */
     @FXML
     public void initialize() {
         setupTable();
@@ -60,6 +63,9 @@ public class OrganizerRatingController extends BaseController {
         this.eventService = new com.example.service.EventService(getDatabaseManager());
     }
 
+    /**
+     * Configures the columns of the organizer reviews table.
+     */
     private void setupTable() {
         eventColumn.setCellValueFactory(cellData -> {
             // Get event name by event ID
@@ -105,6 +111,10 @@ public class OrganizerRatingController extends BaseController {
         }
     }
 
+    /**
+     * Displays the rating and reviews of the selected organizer.
+     * @param organizer organizer to display
+     */
     public void displayOrganizerRating(User organizer) {
         // Update organizer info
         organizerNameLabel.setText(organizer.getFullName() +
@@ -126,6 +136,10 @@ public class OrganizerRatingController extends BaseController {
         reviewsTable.setItems(reviewList);
     }
 
+    /**
+     * Updates the star display based on the average rating.
+     * @param rating average rating
+     */
     private void updateStarRating(double rating) {
         ratingStarsBox.getChildren().clear();
 
@@ -145,10 +159,17 @@ public class OrganizerRatingController extends BaseController {
         }
     }
 
+    /**
+     * Sets the currently logged-in user ID.
+     * @param userId user identifier
+     */
     public void setCurrentUserId(int userId) {
         this.currentUserId = userId;
     }
 
+    /**
+     * Handles returning to the main application view.
+     */
     @FXML
     private void handleBackToMain() {
         try {

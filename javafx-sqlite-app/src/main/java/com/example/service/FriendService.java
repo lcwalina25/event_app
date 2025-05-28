@@ -11,7 +11,6 @@ import com.example.model.User;
 
 /**
  * Service responsible for managing friend requests and friend relationships.
- * This is part of Łukasz's module for friend management.
  */
 public class FriendService {
 

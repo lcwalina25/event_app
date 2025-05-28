@@ -10,8 +10,6 @@ import com.example.model.Review;
 
 /**
  * Service for event management operations.
- * This class is part of Michał's module for event creation, search, and
- * joining.
  */
 public class EventService {
     private final com.example.DatabaseManager dbManager;

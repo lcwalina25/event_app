@@ -35,8 +35,13 @@ public class ChatController {
     private final UserService userService;
     private final NotificationService notificationService;
     private final DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
-    private final DateTimeFormatter dateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
+    /**
+     * Creates a chat controller with the provided services.
+     * @param chatService service for handling chat messages
+     * @param userService user service
+     * @param notificationService notification service
+     */
     public ChatController(ChatService chatService, UserService userService, NotificationService notificationService) {
         this.chatService = chatService;
         this.userService = userService;
@@ -151,14 +156,6 @@ public class ChatController {
         // Add spacer to push home button to the right
         javafx.scene.layout.Region spacer = new javafx.scene.layout.Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-
-        // Home button
-        // Button homeButton = new Button("🏠 Home");
-        // homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 12px;");
-        // homeButton.setOnAction(e -> chatStage.close());
-
-        // headerBox.getChildren().addAll(headerLabel, autoRefreshLabel, spacer, homeButton);
-        // chatLayout.setTop(headerBox);
 
         Scene chatScene = new Scene(chatLayout, 500, 600);
         chatStage.setScene(chatScene);

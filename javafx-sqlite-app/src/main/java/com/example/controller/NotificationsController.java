@@ -21,14 +21,15 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.paint.Color;
 import javafx.scene.shape.Circle;
 
+/**
+ * Controller for managing notifications in the application.
+ * Handles displaying notifications, marking them as read, and navigating to related content.
+ */
 public class NotificationsController {
 
-    @FXML
-    private ListView<Notification> notificationsList;
-    @FXML
-    private Button homeButton;
-    @FXML
-    private Region spacer;
+    @FXML private ListView<Notification> notificationsList;
+    @FXML private Button homeButton;
+    @FXML private Region spacer;
 
     private NotificationService notificationService;
     private int userId;

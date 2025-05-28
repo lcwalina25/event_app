@@ -15,8 +15,7 @@ import com.example.model.Message;
 import com.example.model.User;
 
 /**
- * Service for chat and messaging functionality. This class is part of Łukasz's
- * module for chat functionality.
+ * Service for chat and messaging functionality. 
  */
 public class ChatService {
 

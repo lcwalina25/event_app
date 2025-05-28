@@ -4,13 +4,12 @@ import java.time.LocalDateTime;
 
 /**
  * Represents a message in the chat system.
- * This class is part of Łukasz's module for chat functionality.
  */
 public class Message {
     private int id;
     private int senderId;
-    private Integer receiverId; // Can be null for group messages
-    private Integer eventId;    // Can be null for direct messages
+    private Integer receiverId;
+    private Integer eventId;    
     private String content;
     private LocalDateTime sentAt;
     private LocalDateTime readAt;

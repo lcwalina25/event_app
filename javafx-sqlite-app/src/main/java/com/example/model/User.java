@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 
 /**
  * Represents a user in the sports events application.
- * This class is part of Mateusz's module for user authentication and profile management.
  */
 public class User {
     private int id;

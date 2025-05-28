@@ -11,6 +11,10 @@ import com.example.model.User;
 import com.jfoenix.controls.JFXButton;
 
 
+/**
+ * Controller for the profile editor screen.
+ * Allows users to edit their profile information including username, email, full name, and password.
+ */
 public class ProfileEditorController extends BaseController {
 
     @FXML private TextField usernameField;
