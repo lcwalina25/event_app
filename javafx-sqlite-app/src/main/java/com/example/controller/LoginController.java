@@ -61,6 +61,17 @@ public class LoginController extends BaseController {
                 showRegisterCallback.run();
             }
         });
+        usernameField.setOnKeyPressed(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ENTER) {
+                handleLogin(new ActionEvent());
+            }
+        });
+
+        passwordField.setOnKeyPressed(event -> {
+            if (event.getCode() == javafx.scene.input.KeyCode.ENTER) {
+                handleLogin(new ActionEvent());
+            }
+        });
     }
 
     /**

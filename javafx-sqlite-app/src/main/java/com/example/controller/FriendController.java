@@ -4,7 +4,9 @@ import java.util.List;
 import java.util.function.BiConsumer;
 
 import com.example.model.User;
+import com.example.model.Notification;
 import com.example.service.FriendService;
+import com.example.service.NotificationService;
 
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
@@ -18,10 +20,12 @@ import javafx.scene.layout.VBox;
 public class FriendController {
 
     private final FriendService friendService;
+    private final NotificationService notificationService;
     private BiConsumer<Integer, User> chatOpener; // Callback to open chat
 
-    public FriendController(FriendService friendService) {
+    public FriendController(FriendService friendService, NotificationService notificationService) {
         this.friendService = friendService;
+        this.notificationService = notificationService;
     }
 
     /**
@@ -115,6 +119,16 @@ public class FriendController {
      * Sends a friend request to another user by ID.
      */
     public boolean sendFriendRequest(int fromUserId, int toUserId) {
-        return friendService.sendFriendRequest(fromUserId, toUserId);
+        boolean result = friendService.sendFriendRequest(fromUserId, toUserId);
+        if (result) {
+            Notification notification = new Notification(
+                toUserId,
+                Notification.TYPE_FRIEND_REQUEST,
+                "You have received a friend request.",
+                fromUserId
+            );
+            notificationService.addNotification(notification);
+        }
+        return result;
     }
 }

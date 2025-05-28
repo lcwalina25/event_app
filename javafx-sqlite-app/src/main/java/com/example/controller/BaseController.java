@@ -3,16 +3,9 @@ package com.example.controller;
 import com.example.DatabaseManager;
 import com.example.service.ChatService;
 import com.example.service.EventService;
-import com.example.service.FriendService;
 import com.example.service.MapService;
 import com.example.service.ReviewService;
 import com.example.service.UserService;
-
-import javafx.fxml.FXMLLoader;
-import javafx.scene.Parent;
-import javafx.scene.Scene;
-import javafx.scene.control.Alert;
-import javafx.stage.Stage;
 
 /**
  * Base controller class that provides access to services for all controllers.
@@ -43,7 +36,7 @@ public abstract class BaseController {
      * Initialize all service objects
      */
     protected void initializeServices() {
-        userService = new UserService();
+        userService = new UserService(dbManager);
         eventService = new EventService(dbManager);
         mapService = new MapService();
         chatService = new ChatService(dbManager);
@@ -52,7 +45,7 @@ public abstract class BaseController {
 
     /**
      * Get the database manager
-     * 
+     *
      * @return DatabaseManager instance
      */
     protected DatabaseManager getDatabaseManager() {

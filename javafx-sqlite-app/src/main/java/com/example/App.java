@@ -12,6 +12,8 @@ import com.example.controller.FriendController;
 import com.example.controller.LoginController;
 import com.example.controller.OrganizerRatingController;
 import com.example.controller.RegisterController;
+import com.example.controller.NotificationsController;
+
 import com.example.model.Event;
 import com.example.model.User;
 import com.example.service.ChatService;
@@ -19,6 +21,7 @@ import com.example.service.EventService;
 import com.example.service.FriendService;
 import com.example.service.MapService;
 import com.example.service.UserService;
+import com.example.service.NotificationService;
 import com.jfoenix.controls.JFXButton;
 
 import javafx.application.Application;
@@ -53,6 +56,10 @@ import javafx.scene.web.WebView;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
+
+import javafx.scene.Node;
+import com.example.controller.ProfileEditorController;
+
 /**
  * Sports Events Organizer Application
  */
@@ -63,11 +70,11 @@ public class App extends Application {
     // Event service
     private EventService eventService;
 
-    // Map service
-    private MapService mapService;
-
     // User service
     private UserService userService;
+
+    // Map service
+    private MapService mapService;
 
     // UI components
     private BorderPane mainLayout;
@@ -78,6 +85,7 @@ public class App extends Application {
     // Chat and friend services
     private ChatService chatService;
     private FriendService friendService;
+    private NotificationService notificationService;
     private FriendController friendController;
     private ChatController chatController;
 
@@ -93,6 +101,7 @@ public class App extends Application {
     public void start(Stage stage) {
         dbManager = new DatabaseManager();
         eventService = new EventService(dbManager);
+        userService = new UserService(dbManager);
         mapService = new MapService();
         userService = new UserService(dbManager);
         try {
@@ -117,7 +126,7 @@ public class App extends Application {
      */
     private void showLoginScreen(Stage stage) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/login.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/login.fxml"));
             LoginController controller = new LoginController(
                     dbManager,
                     new LoginController.AuthenticationCallback() {
@@ -153,7 +162,7 @@ public class App extends Application {
      */
     private void showRegisterScreen(Stage stage) {
         try {
-            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/resources/register.fxml"));
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/register.fxml"));
             RegisterController controller = new RegisterController(
                     dbManager,
                     new RegisterController.RegistrationCallback() {
@@ -250,6 +259,19 @@ public class App extends Application {
         HBox.setHgrow(spacer, Priority.ALWAYS);
         topNav.getChildren().addAll(createEventBtn, myEventsBtn, calendarBtn, organizerRatingsBtn, spacer, friendsMenu,
                 userMenu);
+
+        // Show red dot if there are unread notifications
+        NotificationsController.updateNotificationBadgesStatic(
+            notificationService, currentUserId, currentUsername, userMenu, notificationsItem);
+
+        // Refresh badge every second
+        javafx.animation.Timeline badgeTimeline = new javafx.animation.Timeline(
+            new javafx.animation.KeyFrame(javafx.util.Duration.seconds(1),
+                e -> NotificationsController.updateNotificationBadgesStatic(
+                    notificationService, currentUserId, currentUsername, userMenu, notificationsItem))
+        );
+        badgeTimeline.setCycleCount(javafx.animation.Animation.INDEFINITE);
+        badgeTimeline.play();
 
         mainLayout.setTop(topNav);
     }
@@ -479,12 +501,12 @@ public class App extends Application {
                 // Refresh both lists
                 List<Event> updatedCreatedEvents = eventService.getEventsByCreator(currentUserId);
                 List<Event> updatedParticipatingEvents = eventService.getEventsByParticipant(currentUserId);
-                
+
                 // Update the UI on the JavaFX thread
                 javafx.application.Platform.runLater(() -> {
                     createdListView.getItems().clear();
                     createdListView.getItems().addAll(updatedCreatedEvents);
-                    
+
                     participatingListView.getItems().clear();
                     participatingListView.getItems().addAll(updatedParticipatingEvents);
                 });
@@ -978,8 +1000,16 @@ public class App extends Application {
      * Show notifications panel
      */
     private void showNotifications() {
-        // TODO: Implement notifications UI
-        // This will be part of Mateusz's module for notifications
+        try {
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/Notifications.fxml"));
+            Parent root = loader.load();
+            NotificationsController controller = loader.getController();
+            controller.setData(notificationService, currentUserId, v -> restoreMapView());
+            contentArea.getChildren().clear();
+            contentArea.getChildren().add(root);
+        } catch (Exception e) {
+            showError("Error", "Could not load notifications view: " + e.getMessage());
+        }
     }
 
     /**
@@ -1009,9 +1039,45 @@ public class App extends Application {
      * Display user profile editing form
      */
     private void showProfileEditor() {
-        // TODO: Implement profile editing UI
-        // This will be part of Mateusz's module for user profile management
+        try{
+            Node currentContent = mainLayout.getCenter();
+            Node currentNode = mainLayout.getCenter();
+            com.example.model.User currentUser = userService.getUserById(currentUserId);
+
+            if(currentUser == null){
+                showError("Error", "User not found");
+                return;
+            }
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/com/example/view/ProfileEditor.fxml"));
+
+            ProfileEditorController controller = new ProfileEditorController(
+                dbManager,
+                currentUser,
+                new ProfileEditorController.ProfileUpdateCallback() {
+                    @Override
+                    public void onProfileUpdated(com.example.model.User updatedUser) {
+                        currentUsername = updatedUser.getUsername();
+
+                        showSuccessAlert("Profile Updated", "Your profile has been updated successfully.");
+
+                        mainLayout.setCenter(currentNode);
+                    }
+                    @Override
+                    public void onCancel() {
+                        mainLayout.setCenter(currentContent);
+                    }
+                }
+            );
+            loader.setController(controller);
+
+            Parent profileEditor = loader.load();
+
+            mainLayout.setCenter(profileEditor);
+            } catch (Exception e) {
+                showError("Error", "Could not open profile editor: " + e.getMessage());
+            }
     }
+
 
     /**
      * Initialize all services needed for the application
@@ -1020,7 +1086,8 @@ public class App extends Application {
         userService = new UserService(dbManager);
         chatService = new ChatService(dbManager);
         friendService = new FriendService(dbManager);
-        friendController = new FriendController(friendService);
+        notificationService = new NotificationService(dbManager);
+        friendController = new FriendController(friendService, notificationService);
         chatController = new ChatController(chatService, userService);
 
         // Set up chat opener callback for friend controller
@@ -1077,6 +1144,14 @@ public class App extends Application {
         alert.showAndWait();
     }
 
+    private void showSuccessAlert(String title, String message) {
+        Alert alert = new Alert(Alert.AlertType.INFORMATION);
+        alert.setTitle(title);
+        alert.setHeaderText(null);
+        alert.setContentText(message);
+        alert.showAndWait();
+    }
+
     /**
      * Show event details in a modal dialog
      *
@@ -1104,14 +1179,14 @@ public class App extends Application {
             Parent root = loader.load();
 
             EventDetailsController controller = loader.getController();
-            
+
             // Set all necessary data before updating UI
             controller.setUserService(userService); // Set UserService first
             controller.setEventService(eventService);
             controller.setReviewService(new com.example.service.ReviewService(dbManager));
             controller.setCurrentUserId(currentUserId);
             controller.setEvent(event); // This should trigger UI update
-            
+
             // Set the deletion callback
             if (deletionCallback != null) {
                 controller.setDeletionCallback(deletionCallback);
@@ -1119,7 +1194,7 @@ public class App extends Application {
 
             // Make sure the controller is properly initialized
             System.out.println("Event details being shown for: " + event.getTitle());
-            
+
             Stage dialog = new Stage();
             dialog.setTitle("Event Details");
             dialog.initModality(Modality.APPLICATION_MODAL);
@@ -1131,7 +1206,7 @@ public class App extends Application {
 
             // Make sure to show the dialog
             dialog.show();
-            
+
         } catch (Exception e) {
             showError("Error", "Could not open event details: " + e.getMessage());
             e.printStackTrace();
