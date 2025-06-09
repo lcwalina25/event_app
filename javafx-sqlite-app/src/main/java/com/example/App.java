@@ -10,24 +10,26 @@ import com.example.controller.CreateEventController;
 import com.example.controller.EventDetailsController;
 import com.example.controller.FriendController;
 import com.example.controller.LoginController;
-import com.example.controller.OrganizerRatingController;
-import com.example.controller.RegisterController;
 import com.example.controller.NotificationsController;
-
+import com.example.controller.OrganizerRatingController;
+import com.example.controller.ProfileEditorController;
+import com.example.controller.RegisterController;
 import com.example.model.Event;
 import com.example.model.User;
 import com.example.service.ChatService;
 import com.example.service.EventService;
 import com.example.service.FriendService;
 import com.example.service.MapService;
-import com.example.service.UserService;
 import com.example.service.NotificationService;
+import com.example.service.UserService;
+import com.example.service.UserStatisticsService;
 import com.jfoenix.controls.JFXButton;
 
 import javafx.application.Application;
 import javafx.fxml.FXMLLoader;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
+import javafx.scene.Node;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.scene.control.Alert;
@@ -56,10 +58,6 @@ import javafx.scene.web.WebView;
 import javafx.stage.Modality;
 import javafx.stage.Stage;
 
-
-import javafx.scene.Node;
-import com.example.controller.ProfileEditorController;
-
 /**
  * Sports Events Organizer Application
  */
@@ -86,6 +84,7 @@ public class App extends Application {
     private ChatService chatService;
     private FriendService friendService;
     private NotificationService notificationService;
+    private UserStatisticsService userStatisticsService;
     private FriendController friendController;
     private ChatController chatController;
 
@@ -243,15 +242,17 @@ public class App extends Application {
         friendsListItem.setOnAction(e -> showFriendsList()); // Settings (user menu)
         MenuButton userMenu = new MenuButton(currentUsername);
         MenuItem profileItem = new MenuItem("Edit Profile");
+        MenuItem myStatsItem = new MenuItem("My Statistics");
         MenuItem notificationsItem = new MenuItem("Notifications");
         MenuItem chatItem = new MenuItem("Chat");
         MenuItem invitationsItem = new MenuItem("Invitations");
         MenuItem logoutItem = new MenuItem("Logout");
-        userMenu.getItems().addAll(profileItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(),
+        userMenu.getItems().addAll(profileItem, myStatsItem, notificationsItem, chatItem, invitationsItem, new SeparatorMenuItem(),
                 logoutItem);
 
         // Add event handlers for menu items
         profileItem.setOnAction(e -> showProfileEditor());
+        myStatsItem.setOnAction(e -> showMyStatistics());
         notificationsItem.setOnAction(e -> showNotifications());
         chatItem.setOnAction(e -> showChat());
         invitationsItem.setOnAction(e -> showPendingRequests());
@@ -1037,6 +1038,97 @@ public class App extends Application {
     }
 
     /**
+     * Show current user's statistics
+     */
+    private void showMyStatistics() {
+        VBox statsPane = new VBox(20);
+        statsPane.setPadding(new Insets(30));
+        statsPane.setAlignment(Pos.TOP_CENTER);
+
+        // Header with title and home button
+        HBox headerBox = new HBox(10);
+        headerBox.setAlignment(Pos.CENTER_LEFT);
+
+        Label title = new Label("My Statistics");
+        title.setStyle("-fx-font-size: 24px; -fx-font-weight: bold; -fx-text-fill: #1976D2;");
+
+        // Spacer to push home button to the right
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Button homeButton = new JFXButton("🏠 Home");
+        homeButton.setStyle("-fx-background-color: #FF9800; -fx-text-fill: white; -fx-font-size: 14px;");
+        homeButton.setOnAction(e -> restoreMapView());
+
+        headerBox.getChildren().addAll(title, spacer, homeButton);
+
+        // Statistics container
+        VBox statsContainer = new VBox(15);
+        statsContainer.setMaxWidth(500);
+        statsContainer.setStyle("-fx-background-color: white; -fx-border-color: #e0e0e0; -fx-border-width: 1; -fx-border-radius: 8; -fx-padding: 20;");
+
+        try {
+            if (userStatisticsService != null) {
+                Map<String, Object> stats = userStatisticsService.getUserStatistics(currentUserId);
+
+                // Create styled statistics cards
+                addStatisticCard(statsContainer, "📅 Events Participated", stats.get("eventsParticipated").toString(), "#4CAF50");
+                addStatisticCard(statsContainer, "🎯 Events Created", stats.get("eventsCreated").toString(), "#2196F3");
+                addStatisticCard(statsContainer, "👥 Friends", stats.get("friendsCount").toString(), "#FF9800");
+                addStatisticCard(statsContainer, "🏆 Favorite Sport", stats.get("favoriteSport").toString(), "#9C27B0");
+
+                double avgRating = (Double) stats.get("averageRating");
+                if (avgRating > 0) {
+                    addStatisticCard(statsContainer, "⭐ Average Rating Given", String.format("%.1f", avgRating), "#FFC107");
+                }
+
+                double orgRating = (Double) stats.get("organizerRating");
+                if (orgRating > 0) {
+                    addStatisticCard(statsContainer, "⭐ Organizer Rating", String.format("%.1f", orgRating), "#E91E63");
+                }
+
+                addStatisticCard(statsContainer, "💬 Total Reviews Given", stats.get("totalReviews").toString(), "#607D8B");
+
+            } else {
+                Label errorLabel = new Label("Statistics service not available");
+                errorLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #f44336;");
+                statsContainer.getChildren().add(errorLabel);
+            }
+        } catch (Exception e) {
+            Label errorLabel = new Label("Error loading statistics: " + e.getMessage());
+            errorLabel.setStyle("-fx-font-size: 14px; -fx-text-fill: #f44336;");
+            statsContainer.getChildren().add(errorLabel);
+            System.err.println("Error loading user statistics: " + e.getMessage());
+        }
+
+        statsPane.getChildren().addAll(headerBox, statsContainer);
+        contentArea.getChildren().clear();
+        contentArea.getChildren().add(statsPane);
+    }
+
+    /**
+     * Helper method to add a styled statistic card
+     */
+    private void addStatisticCard(VBox container, String label, String value, String color) {
+        HBox card = new HBox(15);
+        card.setAlignment(Pos.CENTER_LEFT);
+        card.setPadding(new Insets(12));
+        card.setStyle("-fx-background-color: " + color + "20; -fx-border-color: " + color + "; -fx-border-width: 1; -fx-border-radius: 5;");
+
+        Label statLabel = new Label(label);
+        statLabel.setStyle("-fx-font-size: 14px; -fx-font-weight: bold; -fx-text-fill: #333;");
+
+        Region spacer = new Region();
+        HBox.setHgrow(spacer, Priority.ALWAYS);
+
+        Label valueLabel = new Label(value);
+        valueLabel.setStyle("-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: " + color + ";");
+
+        card.getChildren().addAll(statLabel, spacer, valueLabel);
+        container.getChildren().add(card);
+    }
+
+    /**
      * Display user profile editing form
      */
     private void showProfileEditor() {
@@ -1120,7 +1212,8 @@ public class App extends Application {
         chatService = new ChatService(dbManager);
         friendService = new FriendService(dbManager);
         notificationService = new NotificationService(dbManager);
-        friendController = new FriendController(friendService, notificationService);
+        userStatisticsService = new UserStatisticsService(dbManager);
+        friendController = new FriendController(friendService, notificationService, userStatisticsService);
         chatController = new ChatController(chatService, userService, notificationService);
 
         // Set up chat opener callback for friend controller
@@ -1217,6 +1310,7 @@ public class App extends Application {
             controller.setUserService(userService); // Set UserService first
             controller.setEventService(eventService);
             controller.setReviewService(new com.example.service.ReviewService(dbManager));
+            controller.setUserStatisticsService(userStatisticsService); // Add statistics service
             controller.setCurrentUserId(currentUserId);
             controller.setEvent(event); // This should trigger UI update
 

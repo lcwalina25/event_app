@@ -1,17 +1,23 @@
 package com.example.controller;
 
+import java.time.format.DateTimeFormatter;
+import java.util.Map;
+
 import com.example.model.Event;
 import com.example.model.User;
 import com.example.service.EventService;
 import com.example.service.ReviewService;
 import com.example.service.UserService;
+import com.example.service.UserStatisticsService;
+
 import javafx.fxml.FXML;
+import javafx.geometry.Insets;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
 import javafx.scene.layout.VBox;
+import javafx.scene.paint.Color;
 import javafx.stage.Stage;
-import java.time.format.DateTimeFormatter;
 
 /**
  * Controller for the event details view.
@@ -76,6 +82,7 @@ public class EventDetailsController {
     private EventService eventService;
     private UserService userService;
     private ReviewService reviewService;
+    private UserStatisticsService userStatisticsService;
     private int currentUserId;
     private boolean isParticipant = false;
     private boolean isCreator = false;
@@ -112,6 +119,14 @@ public class EventDetailsController {
      */
     public void setReviewService(ReviewService reviewService) {
         this.reviewService = reviewService;
+    }
+
+    /**
+     * Sets the user statistics service.
+     * @param userStatisticsService user statistics service
+     */
+    public void setUserStatisticsService(UserStatisticsService userStatisticsService) {
+        this.userStatisticsService = userStatisticsService;
     }
 
     /**
@@ -184,17 +199,13 @@ public class EventDetailsController {
 
             ownerNameLabel.setText(creator != null ? creator.getUsername() : "Unknown");
 
-            // Update participants list with nicknames
+            // Update participants list with expandable statistics
             participantsListBox.getChildren().clear();
 
             if (event.getParticipants() != null && !event.getParticipants().isEmpty()) {
                 for (User participant : event.getParticipants()) {
-                    Label participantLabel = new Label(participant.getUsername());
-                    if (participant.getId() == event.getCreatorId()) {
-                        participantLabel.setText(participant.getUsername() + " (Owner)");
-                        participantLabel.setStyle("-fx-font-weight: bold;");
-                    }
-                    participantsListBox.getChildren().add(participantLabel);
+                    VBox participantContainer = createParticipantDisplayWithStats(participant, event.getCreatorId());
+                    participantsListBox.getChildren().add(participantContainer);
                 }
             } else {
                 Label noParticipantsLabel = new Label("No participants yet");
@@ -343,6 +354,99 @@ public class EventDetailsController {
                 errorAlert.showAndWait();
             }
         }
+    }
+
+    /**
+     * Creates a participant display container with expandable statistics
+     */
+    private VBox createParticipantDisplayWithStats(User participant, int creatorId) {
+        VBox participantContainer = new VBox(3);
+        participantContainer.setPadding(new Insets(5));
+        participantContainer.setStyle("-fx-border-color: #e0e0e0; -fx-border-width: 1; -fx-border-radius: 3; -fx-background-color: #fafafa;");
+
+        // Participant name (clickable to show/hide stats)
+        Label nameLabel = new Label(participant.getUsername());
+        if (participant.getId() == creatorId) {
+            nameLabel.setText(participant.getUsername() + " (Owner)");
+            nameLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand; -fx-text-fill: #1976D2;");
+        } else {
+            nameLabel.setStyle("-fx-font-weight: bold; -fx-font-size: 12px; -fx-cursor: hand;");
+        }
+
+        // Statistics container (initially hidden)
+        VBox statsContainer = new VBox(2);
+        statsContainer.setVisible(false);
+        statsContainer.setManaged(false);
+        statsContainer.setPadding(new Insets(3, 0, 0, 10));
+        statsContainer.setStyle("-fx-background-color: #f0f0f0; -fx-border-radius: 2; -fx-padding: 3;");
+
+        // Toggle stats visibility on name click
+        nameLabel.setOnMouseClicked(e -> {
+            boolean isVisible = statsContainer.isVisible();
+            statsContainer.setVisible(!isVisible);
+            statsContainer.setManaged(!isVisible);
+
+            if (!isVisible && userStatisticsService != null) {
+                // Load and display statistics
+                loadParticipantStatistics(statsContainer, participant.getId());
+            }
+        });
+
+        participantContainer.getChildren().addAll(nameLabel, statsContainer);
+        return participantContainer;
+    }
+
+    /**
+     * Loads participant statistics into the stats container
+     */
+    private void loadParticipantStatistics(VBox statsContainer, int userId) {
+        if (userStatisticsService == null) {
+            Label noStatsLabel = new Label("Statistics service not available");
+            noStatsLabel.setTextFill(Color.GRAY);
+            noStatsLabel.setStyle("-fx-font-size: 10px;");
+            statsContainer.getChildren().clear();
+            statsContainer.getChildren().add(noStatsLabel);
+            return;
+        }
+
+        try {
+            Map<String, Object> stats = userStatisticsService.getUserStatistics(userId);
+
+            statsContainer.getChildren().clear();
+
+            // Add statistics labels in compact format
+            addCompactStatLabel(statsContainer, "📅 Events", stats.get("eventsParticipated").toString());
+            addCompactStatLabel(statsContainer, "🎯 Created", stats.get("eventsCreated").toString());
+            addCompactStatLabel(statsContainer, "👥 Friends", stats.get("friendsCount").toString());
+            addCompactStatLabel(statsContainer, "🏆 Sport", stats.get("favoriteSport").toString());
+
+            double avgRating = (Double) stats.get("averageRating");
+            if (avgRating > 0) {
+                addCompactStatLabel(statsContainer, "⭐ Rating", String.format("%.1f", avgRating));
+            }
+
+            double orgRating = (Double) stats.get("organizerRating");
+            if (orgRating > 0) {
+                addCompactStatLabel(statsContainer, "🎖️ Organizer", String.format("%.1f", orgRating));
+            }
+
+        } catch (Exception e) {
+            Label errorLabel = new Label("Error loading stats");
+            errorLabel.setTextFill(Color.RED);
+            errorLabel.setStyle("-fx-font-size: 10px;");
+            statsContainer.getChildren().clear();
+            statsContainer.getChildren().add(errorLabel);
+            System.err.println("Error loading participant statistics: " + e.getMessage());
+        }
+    }
+
+    /**
+     * Helper method to add a compact statistic label
+     */
+    private void addCompactStatLabel(VBox container, String label, String value) {
+        Label statLabel = new Label(label + ": " + value);
+        statLabel.setStyle("-fx-font-size: 10px; -fx-text-fill: #666;");
+        container.getChildren().add(statLabel);
     }
 
     /**

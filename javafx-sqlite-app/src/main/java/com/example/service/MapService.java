@@ -1,6 +1,7 @@
 package com.example.service;
 
 import java.util.List;
+
 import com.example.model.Event;
 
 /**
@@ -150,26 +151,6 @@ public class MapService {
         double c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
         return EARTH_RADIUS_KM * c;
-    }
-
-    /**
-     * Export event to calendar format (iCal)
-     *
-     * @param event The event to export
-     * @return String with iCal format data
-     */
-    public String exportToCalendar(Event event) {
-
-        StringBuilder iCal = new StringBuilder();
-        iCal.append("BEGIN:VCALENDAR\n");
-        iCal.append("VERSION:2.0\n");
-        iCal.append("PRODID:-//Sports Events App//EN\n");
-        iCal.append("BEGIN:VEVENT\n");
-        iCal.append("SUMMARY:").append(event.getTitle()).append("\n");
-        iCal.append("END:VEVENT\n");
-        iCal.append("END:VCALENDAR");
-
-        return iCal.toString();
     }
 
     /**
