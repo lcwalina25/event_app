@@ -166,7 +166,6 @@ public class UserService {
                 user.setUsername(rs.getString("username"));
                 user.setEmail(rs.getString("email"));
                 user.setFullName(rs.getString("full_name"));
-                // Add other user fields as needed
                 return user;
             }
 

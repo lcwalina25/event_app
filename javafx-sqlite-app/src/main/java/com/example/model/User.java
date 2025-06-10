@@ -8,7 +8,7 @@ import java.time.LocalDateTime;
 public class User {
     private int id;
     private String username;
-    private String password; // Note: In a real app, this would be stored securely (hashed)
+    private String password;
     private String email;
     private String fullName;
     private LocalDateTime createdAt;

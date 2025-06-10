@@ -41,7 +41,6 @@ public class DatabaseManager {
                     "password TEXT NOT NULL," +
                     "email TEXT UNIQUE," +
                     "full_name TEXT," +
-                    "profile_picture TEXT," +
                     "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)");
 
             // Events table
@@ -84,8 +83,8 @@ public class DatabaseManager {
             stmt.execute("CREATE TABLE IF NOT EXISTS messages (" +
                     "id INTEGER PRIMARY KEY AUTOINCREMENT," +
                     "sender_id INTEGER NOT NULL," +
-                    "receiver_id INTEGER," + // null for group messages
-                    "event_id INTEGER," + // null for direct messages
+                    "receiver_id INTEGER," +
+                    "event_id INTEGER," +
                     "content TEXT NOT NULL," +
                     "sent_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP," +
                     "read_at TIMESTAMP," +
@@ -117,11 +116,6 @@ public class DatabaseManager {
         }
     }
 
-    /**
-     * Inserts sample data into the tables
-     */
-    public void insertSampleData() throws SQLException {
-    }
 
     /**
      * Queries and returns all events
@@ -159,28 +153,6 @@ public class DatabaseManager {
                 return "No events found in the database.";
             }
         }
-    }
-
-    /**
-     * Find events by location, sport type and other filters
-     *
-     * @param sportType  The type of sport (optional)
-     * @param skillLevel The skill level (optional)
-     * @param maxPrice   Maximum price (optional)
-     * @param latitude   Center latitude for location search (optional)
-     * @param longitude  Center longitude for location search (optional)
-     * @param radius     Search radius in km (optional)
-     * @return List of matching events
-     */
-    public List<String> findEvents(String sportType, String skillLevel, Double maxPrice,
-            Double latitude, Double longitude, Double radius) throws SQLException {
-        // Build dynamic query based on provided filters
-        // This is a placeholder - actual implementation would use the filters to query
-        // the database
-
-        List<String> events = new ArrayList<>();
-
-        return events;
     }
 
     /**
